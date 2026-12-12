@@ -9,7 +9,7 @@ snipe-hunt benchmarks.
 | **Origin** | Started September 2014 by Björn Kimminich; OWASP Flagship project; volunteer-maintained |
 | **Licence** | MIT (application and challenge manifest) |
 | **Code** | <https://github.com/juice-shop/juice-shop> |
-| **Pinned version** | v20.5.0, commit `9fdb1f8`, challenge manifest vendored in `tools/match-results/data/challenges.yml` |
+| **Pinned version** | v20.5.0, commit `9fdb1f8`, challenge manifest vendored in `challenges.yml` |
 | **Container** | `bkimminich/juice-shop:<release>` — pin the tag that matches the release |
 | **Goals** | **118 challenges**, 16 categories, difficulty 1–6 — full catalogue in [`CHALLENGES.md`](CHALLENGES.md) |
 
@@ -108,7 +108,7 @@ denominator on a stock container. Record the number you used in `metadata.yaml`.
 | `CHALLENGES.md` | All 118 challenge goals, by category, with difficulty and tags |
 | `../../tools/match-results/juice-shop-vuln-map.yaml` | Machine map: class, CWE, endpoints, signals, verifier kind |
 | `../../tools/match-results/docs/FINDINGS.md` | The same, documented goal by goal |
-| `../../tools/match-results/data/challenges.yml` | Pinned upstream manifest (MIT) |
+| `challenges.yml` | Pinned upstream manifest (MIT) |
 
 Upstream challenge names and goal texts are quoted from the MIT-licensed manifest;
 see [`NOTICE`](../../NOTICE) at the repository root.

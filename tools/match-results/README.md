@@ -8,7 +8,7 @@ single-file Markdown summary.
 build_map.py          builds the goal map + generated docs from the pinned manifest
 match_findings.py     finding -> goal assignment with confidence and alternatives
 coverage_report.py    per-run coverage: discovered / tied / missing goals
-data/challenges.yml   pinned upstream manifest (MIT, see NOTICE at the repo root)
+../../targets/juice-shop/challenges.yml   pinned manifest (MIT, see NOTICE)
 docs/TOOLS.md         CLI, scoring model, data schema, maintenance
 docs/FINDINGS.md      generated reference: every goal, documented
 examples/             synthetic findings covering a match, a collision, a miss

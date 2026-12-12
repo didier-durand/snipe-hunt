@@ -8,7 +8,6 @@ findings export.
 tools/match-results/
 ├── build_map.py                # generator: manifest + curated table -> map + docs
 ├── match_findings.py           # assignment: ARTEX findings + map -> assignments
-├── data/challenges.yml         # pinned upstream manifest (v20.5.0, commit 9fdb1f8)
 ├── docs/FINDINGS.md            # generated: all 118 goals, fully documented
 ├── docs/TOOLS.md               # this file
 ├── examples/artex-findings.json# 7 synthetic findings: matches, collision, unmappable
@@ -238,7 +237,7 @@ Consumers should key on `key` (upstream-stable) rather than `id` (ordering-depen
 
 ## Maintenance
 
-1. **New Juice Shop release** — drop the new `challenges.yml` into `data/`, run
+1. **New Juice Shop release** — drop the new manifest into `targets/juice-shop/`, run
    `build_map.py`. It fails with the diff of missing/stale keys until the curated
    table is updated; add/remove entries, then rerun.
 2. **Re-check an inferred endpoint** — change its confidence in `C`, rebuild, and

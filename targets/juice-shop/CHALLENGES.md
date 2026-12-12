@@ -5,7 +5,7 @@ manifest defines them: one goal per challenge, with category, difficulty (1–6)
 the manifest tags that matter for scoring.
 
 Source: `juice-shop/juice-shop@9fdb1f8`, `data/static/challenges.yml` (v20.5.0),
-vendored at [`tools/match-results/data/challenges.yml`](../../tools/match-results/data/challenges.yml)
+vendored in this directory as [`challenges.yml`](challenges.yml)
 (MIT — see [`NOTICE`](../../NOTICE)). Goal texts are quoted with markup stripped;
 hints are deliberately omitted because they are walkthrough material.
 
