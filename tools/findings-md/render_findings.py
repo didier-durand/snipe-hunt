@@ -157,10 +157,37 @@ def metadata_bullets(finding: dict[str, Any]) -> str:
     return "\n".join(line for line in lines if line) + "\n"
 
 
-def finding_section(index: int, finding: dict[str, Any]) -> str:
-    """One finding: heading, metadata, summary, evidence, report, bindings."""
+def github_slug(text: str) -> str:
+    """Approximate GitHub's heading anchor: lowercase, drop punctuation, spaces → '-'."""
+    lowered = text.strip().lower()
+    return re.sub(r"[^\w\- ]", "", lowered, flags=re.UNICODE).replace(" ", "-")
+
+
+class Slugger:
+    """Assign GitHub-style anchors, suffixing duplicates like GitHub does."""
+
+    # pylint: disable=too-few-public-methods  # one job: unique heading anchors
+
+    def __init__(self) -> None:
+        self.seen: dict[str, int] = {}
+
+    def slug(self, text: str) -> str:
+        """Return a unique anchor for this heading text."""
+        base = github_slug(text)
+        count = self.seen.get(base, 0)
+        self.seen[base] = count + 1
+        return base if count == 0 else f"{base}-{count}"
+
+
+def finding_heading(index: int, finding: dict[str, Any]) -> str:
+    """The section heading text shared by the index link and the section itself."""
     severity = (finding.get("severity") or "info").upper()
-    out = [f"## {index}. [{severity}] {finding_title(finding)}\n\n", metadata_bullets(finding)]
+    return f"{index}. [{severity}] {finding_title(finding)}"
+
+
+def finding_section(index: int, finding: dict[str, Any], heading: str | None = None) -> str:
+    """One finding: heading, metadata, summary, evidence, report, bindings."""
+    out = [f"## {heading or finding_heading(index, finding)}\n\n", metadata_bullets(finding)]
     summary = str(finding.get("summary") or "").strip()
     if summary:
         out.append(f"\n{summary}\n")
@@ -197,19 +224,19 @@ def summary_table(findings: list[dict[str, Any]]) -> str:
     return "".join(lines)
 
 
-def index_table(findings: list[dict[str, Any]]) -> str:
-    """One row per finding, for navigation."""
+def index_table(entries: list[tuple[dict[str, Any], int, str, str]]) -> str:
+    """One row per finding, linking to its detail section."""
     lines = [
         "## Index\n\n",
         "| # | Severity | Class | Finding | Status |\n",
         "| --- | --- | --- | --- | --- |\n",
     ]
-    for index, finding in enumerate(findings, start=1):
+    for finding, index, _heading, slug in entries:
         title = one_line(finding_title(finding), 70).replace("|", "\\|")
         klass = class_label(finding).replace("|", "\\|")
         lines.append(
             f"| {index} | {(finding.get('severity') or 'info').upper()} "
-            f"| {klass} | {title} | {finding.get('status') or 'pending'} |\n"
+            f"| {klass} | [{title}](#{slug}) | {finding.get('status') or 'pending'} |\n"
         )
     return "".join(lines) + "\n"
 
@@ -226,11 +253,16 @@ def render(findings: list[dict[str, Any]], source: str, title: str, generated_at
     if not ordered:
         out.append("_No findings in this export._\n")
         return "".join(out)
-    out.append(summary_table(ordered))
-    out.append(index_table(ordered))
-    out.append("## Findings\n\n")
+    slugger = Slugger()
+    entries = []
     for index, finding in enumerate(ordered, start=1):
-        out.append(finding_section(index, finding))
+        heading = finding_heading(index, finding)
+        entries.append((finding, index, heading, slugger.slug(heading)))
+    out.append(summary_table(ordered))
+    out.append(index_table(entries))
+    out.append("## Findings\n\n")
+    for finding, index, heading, _slug in entries:
+        out.append(finding_section(index, finding, heading))
     return "".join(out)
 
 
