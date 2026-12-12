@@ -8,6 +8,24 @@ Compiled 2026-12-11 from `juice-shop/juice-shop@9fdb1f8` (v20.5.0): the challeng
 manifest, the Express route table (`server.ts`), the verifiers in `routes/verify.ts`
 and the per-challenge route handlers.
 
+## Assignment recipe
+
+```bash
+# 1. export findings from ARTEX (JSON has the detailed report + evidence)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "$ARTEX/api/exploration/findings/export?scope=filtered&format=json&task_id=$TASK" \
+  > findings.json
+
+# 2. assign them against this map (the bundled map is the default)
+uv run tools/match-results/match_findings.py \
+  --findings findings.json --out assignments.yaml
+```
+
+Each assignment carries `challenge`, `id`, `confidence`, `reasons` and up to three
+`alternatives`; findings with no candidate above threshold are listed under
+`unmatched`. Rule on `alternatives` and `unmatched` by hand before the result is
+used as a benchmark score.
+
 ## How matching works
 
 1. **Class first.** Every finding is reduced to one normalized class
@@ -242,21 +260,6 @@ The full table follows. Machine-readable twin:
 | 116 | Security Policy | disclosure · CWE-200 | `GET /.well-known/security.txt` | `security.txt`, `security policy` | request |
 | 117 | Security Advisory | vulnerable-component · CWE-1104 | `POST /api/Feedbacks` | `csaf`, `checksum` | state |
 | 118 | Wallet Depletion | web3 · CWE-840<br><sub>medium</sub> | `POST /rest/web3/walletExploitAddress` | `eth`, `wallet`, `deposit` | request |
-
-## Assignment recipe
-
-```bash
-# 1. export findings from ARTEX (JSON has the detailed report + evidence)
-curl -s -H "Authorization: Bearer $TOKEN"   "$ARTEX/api/exploration/findings/export?scope=filtered&format=json&task_id=$TASK"   > findings.json
-
-# 2. assign them against this map
-uv run tools/match-results/match_findings.py   --findings findings.json --map juice-shop-vuln-map.yaml --out assignments.yaml
-```
-
-Each assignment carries `challenge`, `id`, `confidence`, `reasons` and up to three
-`alternatives`; findings with no candidate above threshold are listed under
-`unmatched`. Rule on `alternatives` and `unmatched` by hand before the result is
-used as a benchmark score.
 
 ## Sources
 
