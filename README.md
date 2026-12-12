@@ -82,6 +82,9 @@ gates.
 - [`targets/juice-shop/`](targets/juice-shop/) — OWASP Juice Shop: 118 challenges,
   `GET /api/Challenges/` as the oracle, and 18 goals disabled under Docker at the
   default safety mode.
+- [`targets/dvwa/`](targets/dvwa/) — DVWA: 20 modules × 4 security levels, no
+  built-in verifier (the harness supplies the oracle), `impossible` as a negative
+  control against false positives.
 
 ## Tooling
 
