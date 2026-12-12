@@ -64,6 +64,26 @@ verifier to record which goals it considers solved. Keep the two counts separate
 Sanitize secrets out of the export before publishing, and record every deviation
 from the plan in `metadata.yaml`.
 
+## Tooling
+
+`tools/match-results/` holds the scoring pipeline used to produce the scorecards:
+
+| Script | Role |
+|---|---|
+| `build_map.py` | Builds the versioned goal map and generated docs from a pinned upstream manifest |
+| `match_findings.py` | Assigns each framework finding to a goal, with confidence, reasons and alternatives |
+| `coverage_report.py` | Per-run report: goals discovered, tied, and missing; findings outside the goal model |
+
+```bash
+cd tools/match-results
+uv sync
+uv run match_findings.py --findings examples/artex-findings.json --out /tmp/assignments.yaml
+```
+
+The goal map is target-specific and versioned; the matcher is deliberately
+heuristic and returns alternatives rather than a single forced answer. Code is MIT;
+its documentation and generated map are content, CC BY 4.0.
+
 ## Licensing
 
 Two licenses, because code and content are used differently:

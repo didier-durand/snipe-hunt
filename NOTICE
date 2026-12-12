@@ -1,0 +1,18 @@
+Third-party content
+===================
+
+tools/match-results/data/challenges.yml
+  OWASP Juice Shop challenge manifest, OWASP Juice Shop contributors,
+  MIT License (https://github.com/juice-shop/juice-shop).
+  Vendored at commit 9fdb1f8 (release line v20.5.0) so the goal map is
+  reproducible without a network fetch; it is not modified.
+
+  Challenge names, goal texts, categories and difficulty ratings in the
+  generated map (tools/match-results/juice-shop-vuln-map.*) are quoted from that
+  manifest under the same MIT terms. Route, verifier and scoring knowledge in
+  build_map.py is derived by reading the Juice Shop source at the same commit.
+
+ARTEX finding format
+  The matcher reads the JSON and Markdown export formats of ARTEX
+  (https://github.com/BaaRai/ARTEX, AGPL-3.0). No ARTEX code is vendored or
+  linked; only its documented export shape is consumed.
