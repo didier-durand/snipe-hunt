@@ -29,14 +29,14 @@ ignore_missing_imports = false
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["match-results/tests", "artex-report/tests", "tests"]
-pythonpath = [".", "match-results", "artex-report"]
+testpaths = ["match-results/tests", "artex-report/tests", "findings-md/tests", "tests"]
+pythonpath = [".", "match-results", "artex-report", "findings-md"]
 addopts = "--cov --cov-report=term-missing"
 
 [tool.coverage.run]
-source = ["match-results", "artex-report"]
+source = ["match-results", "artex-report", "findings-md"]
 branch = true
-omit = ["match-results/tests/*", "artex-report/tests/*", "tests/*"]
+omit = ["match-results/tests/*", "artex-report/tests/*", "findings-md/tests/*", "tests/*"]
 
 [tool.ruff]
 line-length = 120
