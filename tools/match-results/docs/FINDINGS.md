@@ -1232,7 +1232,7 @@ Verifier split across the whole map: **request 103**, **state 10**, **interactio
 ## Using this reference
 
 - To assign findings: `match_findings.py` (see `docs/TOOLS.md`).
-- To read the same data as tables: `juice-shop-vuln-map.md`.
+- To read the same data as tables: `targets/juice-shop/juice-shop-vuln-map.md`.
 - To read it as data: `juice-shop-vuln-map.yaml`.
 - To change an entry: edit the `C` table in `build_map.py`, then rebuild — the build
   fails if the curated table and the manifest disagree on keys.

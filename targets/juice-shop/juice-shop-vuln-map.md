@@ -1,7 +1,8 @@
 # Juice Shop vulnerability map for finding assignment
 
-Companion to `juice-shop.md`. Where that document answers *what the challenges are*,
-this one answers *which challenge a finding belongs to*.
+Companion to [`README.md`](README.md) and [`CHALLENGES.md`](CHALLENGES.md). Where
+those answer *what the target and its challenges are*, this one answers *which
+challenge a finding belongs to*.
 
 Compiled 2026-12-11 from `juice-shop/juice-shop@9fdb1f8` (v20.5.0): the challenge
 manifest, the Express route table (`server.ts`), the verifiers in `routes/verify.ts`
@@ -41,7 +42,8 @@ section, UI notifications) and OSINT goals that require information not present 
 the finding (photos, public profiles) should be flagged for human review rather than
 force-matched.
 
-The full table follows. Machine-readable twin: `juice-shop-vuln-map.yaml`.
+The full table follows. Machine-readable twin:
+`../../tools/match-results/juice-shop-vuln-map.yaml`.
 
 ### Injection (14)
 
