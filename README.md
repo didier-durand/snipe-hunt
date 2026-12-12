@@ -111,9 +111,12 @@ uv run match-results/match_findings.py --findings match-results/examples/artex-f
   --out /tmp/assignments.yaml
 ```
 
+Repo-level CI helper: `tools/ci_summary.py` renders the tests and coverage job
+summary from JUnit/coverage JSON.
+
 The goal map is target-specific and versioned; the matcher is deliberately
 heuristic and returns alternatives rather than a single forced answer. Code is MIT;
-its documentation and generated map are content, CC BY 4.0.
+its documentation and generated goal reference are content, CC BY 4.0.
 
 ## Licensing
 
@@ -135,8 +138,10 @@ Two licenses, because code and content are used differently:
 > snipe-hunt — run `2026-12-11_juice-shop-20.5.0_artex-abc1234`, Didier Durand,
 > CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), changes noted.
 
-**Third-party material keeps its own license.** Targets and frameworks are not
-relicensed here: for example the OWASP Juice Shop challenge manifest is MIT
+**Third-party material keeps its own license.** Vendored third-party files (for
+example `targets/juice-shop/challenges.yml`) keep their upstream licence even where
+the table above calls the category content; see [`NOTICE`](NOTICE). Targets and
+frameworks are not relicensed here: for example the OWASP Juice Shop challenge manifest is MIT
 (© Bjoern Kimminich & contributors) and ARTEX is AGPL-3.0 — snipe-hunt consumes
 their exports and goal definitions, it does not relicense their code.
 

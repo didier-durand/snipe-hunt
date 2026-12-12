@@ -55,5 +55,8 @@ works from a fresh clone without rebuilding. `build_map.py` regenerates it and
 `targets/juice-shop/MATCHING.md`; CI fails if the committed output differs from a
 fresh build.
 
-Code is MIT; documentation and the generated map are CC BY 4.0 (see `LICENSE` and
+Repo-level CI helper: `../ci_summary.py` renders the job summary from JUnit and
+coverage JSON; its tests live in `../tests/`.
+
+Code is MIT; documentation and generated content are CC BY 4.0 (see `LICENSE` and
 `LICENSE-CONTENT` at the repository root).

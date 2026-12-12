@@ -30,14 +30,18 @@ framework:
   llm_profile: <profile name>          # model/provider actually used
   budget: {tokens: 2000000, timeout_seconds: 3600}
 goal_map:
-  project: juice-map
+  project: match-results
   version: 1                           # map commit or tag
   goals: 118
 scope:
-  goals_evaluated: 100                 # after exclusions
-  excluded: [18 docker-disabled, 15 OSINT]  # reasons, not just counts
-commands:
-  - "potshot run --framework artex --target juice-shop --profile safe"
+  goals_evaluated: 72                  # after exclusions (118 - 46 gated goals)
+  excluded:                          # reasons, not just counts; a goal can hit several
+    - 18 docker-disabled
+    - 15 OSINT
+    - 4 AI/LLM
+    - 5 Web3
+    - 5 interaction-only
+commands: []                          # exact command(s) used; no harness ships yet
 sanitization:
   secrets_removed: true
   checked_with: <tool or manual review>
@@ -54,24 +58,29 @@ others can re-score it; document any transformation in `metadata.yaml`.
 
 ## `assignments.yaml`
 
-One entry per finding:
+The matcher's own output, in full (`match_findings.py --out assignments.yaml`):
 
 ```yaml
-findings:
+assignments:
   - finding_id: "7"
-    title: sql_injection
-    class: sql-injection
-    assigned:
-      goal: User Credentials
-      goal_id: 12
-      confidence: 1.0
-      reasons: [class=sql-injection, endpoint GET /rest/products/search]
+    finding_name: sql_injection
+    vulnclass: sql-injection
+    challenge: User Credentials
+    goal_id: 12
+    challenge_key: unionSqlInjectionChallenge
+    confidence: 1.0
+    reasons: [class=sql-injection, "endpoint GET /rest/products/search"]
     alternatives:
-      - {goal: Database Schema, goal_id: 3, confidence: 0.88}
-    review: tied                       # accepted | tied | rejected
+      - {challenge: Database Schema, goal_id: 3, confidence: 0.88}
+    review: accepted                   # added by the human: accepted | tied | rejected
+ambiguous: []
+unmatched: []
+summary: {findings: 61, assigned: 26, ambiguous: 10, unmatched: 25, threshold: 0.5}
 ```
 
-`review` is the human decision. A run is not final until every `tied` entry has one.
+`review` is not emitted by the matcher: the human adds it before the run is final,
+one decision per `ambiguous`/`unmatched` entry. Do not rewrite the generated fields —
+re-run the matcher instead.
 
 ## `scorecard.yaml`
 

@@ -16,6 +16,9 @@ tools/match-results/
 └── (project files live at tools/: pyproject.toml, uv.lock)
 ```
 
+Repo-level siblings, not part of this tool: `../ci_summary.py` renders the CI job
+summary and `../tests/` holds its tests.
+
 ## Environment
 
 One Python project covers every tool under `tools/` (py3.12, pyyaml, pylint at
@@ -26,14 +29,16 @@ cd tools
 uv venv --python 3.12 .venv
 uv sync
 uv run pylint match-results/build_map.py match-results/match_findings.py \
-  match-results/coverage_report.py match-results/tests/*.py
-uv run mypy match-results
+  match-results/coverage_report.py match-results/tests/*.py \
+  ci_summary.py tests/test_ci_summary.py
+uv run mypy match-results ci_summary.py tests
 uv run ruff format --check .
 uv run pytest -q
 ```
 
-The test suite lives in `match-results/tests/` (pytest, `--cov` with a 95% line
-floor). `build_map.py` is the one file excluded from `ruff format`: its curated
+The test suite lives in `match-results/tests/` (tool behaviour) and in `tests/`
+(repo-level CI helper); pytest runs both, and the coverage floor of 95% applies to
+the `match-results` source. `build_map.py` is the one file excluded from `ruff format`: its curated
 table is hand-laid data that the formatter triples in size; it stays
 pylint-checked and behaviourally tested. Everything else, including tests, is
 formatted and type-checked.

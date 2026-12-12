@@ -8,7 +8,8 @@ targets/juice-shop/challenges.yml
   reproducible without a network fetch; it is not modified.
 
   Challenge names, goal texts, categories and difficulty ratings in the
-  generated map (tools/match-results/juice-shop-vuln-map.*) are quoted from that
+  generated map (tools/match-results/juice-shop-vuln-map.yaml) and the goal
+  reference (targets/juice-shop/MATCHING.md) are quoted from that
   manifest under the same MIT terms. Route, verifier and scoring knowledge in
   build_map.py is derived by reading the Juice Shop source at the same commit.
 
