@@ -1,3 +1,8 @@
+# snipe-hunt
+
+> Benchmarks of autonomous pentesting frameworks against intentionally vulnerable
+> targets — published **as is**.
+
 > A snipe hunt is a type of practical joke or fool's errand, in existence in North
 > America as early as the 1840s, in which an unsuspecting newcomer is duped into
 > trying to catch an elusive animal called a snipe. Although the snipe is a real
@@ -7,11 +12,6 @@
 >
 > Same energy, better hardware: the frameworks hunt, the targets are fake, and the
 > scoreboard is the only thing that saw the bird.
-
-# snipe-hunt
-
-> Benchmarks of autonomous pentesting frameworks against intentionally vulnerable
-> targets — published **as is**.
 
 snipe-hunt publishes the raw results of pentesting benchmarks: a target (OWASP Juice
 Shop, DVWA, a honeypot), a framework (ARTEX, and whatever else is run), the exact
