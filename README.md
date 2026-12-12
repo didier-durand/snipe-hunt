@@ -95,6 +95,16 @@ gates.
   built-in verifier (the harness supplies the oracle), `impossible` as a negative
   control against false positives.
 
+## Framework notes
+
+Architecture references for the frameworks under test, pinned to the version
+used for the benchmark:
+
+- [`pen-frameworks/artex-architecture.md`](pen-frameworks/artex-architecture.md) —
+  ARTEX v0.7.1: dual graphs, planner/worker engine, sandbox and guard.
+- [`pen-frameworks/strix-architecture.md`](pen-frameworks/strix-architecture.md) —
+  Strix v1.8.1: agent tree, tool plane, sandbox and reporting.
+
 ## Tooling
 
 `tools/` holds the pipeline used to produce the scorecards and reports:
