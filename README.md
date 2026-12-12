@@ -20,7 +20,7 @@
 > *For my French readers: it's our "chasse au Dahu".*
 >
 > Same energy, better hardware: the frameworks hunt, the targets are fake, and the
-> scoreboard is the only thing that saw the bird.
+> scorecard records what they claim to have caught.
 
 snipe-hunt publishes the raw results of pentesting benchmarks: a target (OWASP Juice
 Shop, DVWA, a honeypot), a framework (ARTEX, Strix and whatever else is run), the exact
