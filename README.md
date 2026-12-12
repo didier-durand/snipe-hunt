@@ -97,13 +97,14 @@ gates.
 
 ## Tooling
 
-`tools/match-results/` holds the scoring pipeline used to produce the scorecards:
+`tools/` holds the pipeline used to produce the scorecards and reports:
 
 | Script | Role |
 |---|---|
 | `build_map.py` | Builds the versioned goal map and generated docs from a pinned upstream manifest |
 | `match_findings.py` | Assigns each framework finding to a goal, with confidence, reasons and alternatives |
 | `coverage_report.py` | Per-run report: goals discovered, tied, and missing; findings outside the goal model |
+| `artex-report/artex_report.py` | Renders ARTEX-style task reports (findings, coverage gaps, LLM usage in calls/tokens/EUR) |
 
 ```bash
 cd tools
