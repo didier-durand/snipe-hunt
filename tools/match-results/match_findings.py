@@ -41,6 +41,7 @@ CLASS_SYNONYMS = {
     "weak-credentials": "weak-password",
     "secret-exposure": "info-disclosure",
     "account-takeover": "broken-auth",
+    "sensitive-information-disclosure": "info-disclosure",
     "access-control": "idor",
     "csrf": "csrf",
     "ssrf": "ssrf",
@@ -82,6 +83,7 @@ FAMILIES = {
     "misconfig": {"misconfig", "exposed-metrics", "logging-failure"},
     "vulnerable-component": {"vulnerable-component", "crypto"},
     "broken-auth": {"broken-auth", "password-reset", "weak-password"},
+    "info-disclosure": {"info-disclosure", "secret-exposure", "leaked-credentials"},
 }
 
 # Words too generic to imply a class on their own: "credential" in two unrelated
@@ -138,15 +140,69 @@ def family(cls: str) -> set[str]:
     return {cls}
 
 
+# Prose class fields often name the defect inside a sentence ("stored cross-site
+# scripting (XSS) — sanitize-html bypass ..."). Longest/most specific phrase first;
+# the first hit is appended as an extra candidate so exact scoring can fire.
+CLASS_KEYWORDS: tuple[tuple[str, str], ...] = (
+    ("nosql", "nosql-injection"),
+    ("stored cross-site", "xss-persisted"),
+    ("persistent xss", "xss-persisted"),
+    ("dom-based", "xss-dom"),
+    ("dom xss", "xss-dom"),
+    ("reflected", "xss-reflected"),
+    ("cross-site request forgery", "csrf"),
+    ("cross-site scripting", "xss"),
+    ("sql injection", "sql-injection"),
+    ("sqli", "sql-injection"),
+    ("xss", "xss"),
+    ("server-side template", "ssti"),
+    ("ssti", "ssti"),
+    ("template injection", "ssti"),
+    ("ssrf", "ssrf"),
+    ("csrf", "csrf"),
+    ("xml external", "xxe"),
+    ("xxe", "xxe"),
+    ("deserial", "deserialization"),
+    ("object-level", "idor"),
+    ("object level", "idor"),
+    ("bola", "idor"),
+    ("idor", "idor"),
+    ("function-level", "missing-authz"),
+    ("function level", "missing-authz"),
+    ("missing authorization", "missing-authz"),
+    ("open redirect", "open-redirect"),
+    ("path traversal", "path-traversal"),
+    ("traversal", "path-traversal"),
+    ("null byte", "path-traversal"),
+    ("prompt injection", "llm-prompt-injection"),
+    ("brute force", "brute-force"),
+    ("password reset", "password-reset"),
+    ("jwt", "jwt"),
+    ("2fa", "broken-auth"),
+    ("totp", "broken-auth"),
+    ("mfa", "broken-auth"),
+    ("race condition", "broken-anti-automation"),
+    ("toctou", "broken-anti-automation"),
+)
+
+
 def class_candidates(value: str) -> list[str]:
     """Split a free-text class field into normalized candidates.
 
     ARTEX classes are agent-written, e.g. `sql_injection`, or
-    `credential recovery / account takeover (CWE-257 / CWE-521)`.
+    `credential recovery / account takeover (CWE-257 / CWE-521)`, or a prose
+    sentence naming the defect. Prose gets one keyword-derived candidate appended.
     """
     text = re.sub(r"\([^)]*\)", "", value or "")
     parts = re.split(r"\s*[/,;&+]\s*", text)
-    return [c for c in (norm_class(part) for part in parts) if c]
+    candidates = [c for c in (norm_class(part) for part in parts) if c]
+    words = re.sub(r"[^a-z0-9]+", " ", (value or "").lower())
+    for phrase, canonical in CLASS_KEYWORDS:
+        needle = re.sub(r"[^a-z0-9]+", " ", phrase)
+        if needle in words and canonical not in candidates:
+            candidates.append(canonical)
+            break
+    return candidates
 
 
 def finding_text(finding: dict[str, Any]) -> str:
@@ -177,7 +233,7 @@ def finding_endpoints(finding: dict[str, Any]) -> list[tuple[str, str, float]]:
         return seen
     head = " ".join(str(finding.get(k) or "") for k in ("name", "vulnclass", "summary"))
     strongest: dict[tuple[str, str], float] = {}
-    for text, weight in ((head, 1.0), (finding_text(finding), 0.5)):
+    for text, weight in ((head, 1.0), (finding_text(finding), 0.3)):
         for method, target in PATH_RE.findall(text):
             path = re.sub(r"^https?://[^/]+", "", target).split("?")[0].rstrip("`',.;:)]")
             key = (method, path)
@@ -220,22 +276,60 @@ def class_points(value: str, goal: dict[str, Any]) -> tuple[float, bool, list[st
     return 0.0, False, []
 
 
+def header_text(finding: dict[str, Any]) -> str:
+    """Title, class and summary: what the finding is *about*, not its scope lists."""
+    return " ".join(str(finding.get(k) or "") for k in ("name", "vulnclass", "summary")).lower()
+
+
+def signal_hit(signal: str, haystack: str) -> bool:
+    """Literal substring, or a regex when the signal is prefixed with `re:`."""
+    needle = (signal or "").strip()
+    if not needle:
+        return False
+    if needle.lower().startswith("re:"):
+        try:
+            return re.search(needle[3:], haystack, re.IGNORECASE) is not None
+        except re.error:
+            return False
+    return needle.lower() in haystack
+
+
 def signal_points(finding: dict[str, Any], goal: dict[str, Any], text: str) -> tuple[float, list[str]]:
-    """Signal hits: 0.08 in the header, 0.04 when found only in the body."""
-    head = " ".join(str(finding.get(k) or "") for k in ("name", "vulnclass", "summary")).lower()
+    """Signal hits: 0.10 in the header, 0.03 when found only in the body."""
+    head = header_text(finding)
     points = 0.0
     reasons: list[str] = []
     for signal in goal["signals"]:
-        needle = (signal or "").lower()
-        if not needle:
-            continue
-        if needle in head:
-            points += 0.08
+        if signal_hit(signal, head):
+            points += 0.10
             reasons.append(f"signal '{signal}'")
-        elif needle in text:
-            points += 0.04
+        elif signal_hit(signal, text):
+            points += 0.03
             reasons.append(f"signal '{signal}' (body)")
     return points, reasons
+
+
+def header_evidence(finding: dict[str, Any], goal: dict[str, Any], endpoints: list[tuple[str, str, float]]) -> bool:
+    """True when the header carries an endpoint or signal for this goal."""
+    head = header_text(finding)
+    head_endpoint = any(
+        endpoint_score(ep, [item for item in endpoints if item[2] == 1.0]) for ep in goal["surface"]["endpoints"] if ep
+    )
+    return head_endpoint or any(signal_hit(s, head) for s in goal["signals"] if s)
+
+
+def best_endpoint(goal: dict[str, Any], endpoints: list[tuple[str, str, float]]) -> tuple[float, list[str]]:
+    """Highest conformance among the goal's endpoints, with the matching one named."""
+    best = 0.0
+    reasons: list[str] = []
+    for ep in goal["surface"]["endpoints"]:
+        if not ep:
+            continue
+        hit = endpoint_score(ep, endpoints)
+        if hit > best:
+            best = hit
+            reasons = [f"endpoint {ep}"]
+    return best, reasons
 
 
 def score(finding: dict[str, Any], goal: dict[str, Any]) -> tuple[float, list[str]]:
@@ -244,15 +338,9 @@ def score(finding: dict[str, Any], goal: dict[str, Any]) -> tuple[float, list[st
     points, matched, reasons = class_points(str(finding.get("vulnclass") or ""), goal)
 
     endpoints = finding_endpoints(finding)
-    best_ep = 0.0
-    for ep in goal["surface"]["endpoints"]:
-        if not ep:
-            continue
-        hit = endpoint_score(ep, endpoints)
-        if hit > best_ep:
-            best_ep = hit
-            reasons.append(f"endpoint {ep}")
+    best_ep, endpoint_reasons = best_endpoint(goal, endpoints)
     points += 0.45 * best_ep
+    reasons.extend(endpoint_reasons)
 
     signal_pts, signal_reasons = signal_points(finding, goal, text)
     points += signal_pts
@@ -264,9 +352,14 @@ def score(finding: dict[str, Any], goal: dict[str, Any]) -> tuple[float, list[st
         reasons.append(f"cwe {sorted(cwes & set(goal['cwe']))}")
 
     points = min(points, 1.0)
-    # An endpoint mentioned somewhere in a long report is not a diagnosis: without
-    # any class agreement, cap the score below the assignment threshold.
-    if not matched:
+    # Body-only evidence is not a diagnosis: without class agreement, or without
+    # any endpoint/signal in the header, keep the score below the threshold.
+    head = header_text(finding)
+    head_endpoint = any(
+        endpoint_score(ep, [item for item in endpoints if item[2] == 1.0]) for ep in goal["surface"]["endpoints"] if ep
+    )
+    head_signal = any(signal_hit(s, head) for s in goal["signals"] if s)
+    if not matched or not (head_endpoint or head_signal):
         points = min(points, 0.45)
     return round(points, 3), reasons
 
@@ -380,7 +473,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--map", type=Path, default=bundled if bundled.exists() else Path("juice-shop-vuln-map.yaml"))
     parser.add_argument("--out", type=Path, help="write YAML (default: stdout)")
     parser.add_argument("--threshold", type=float, default=0.5, help="minimum confidence")
-    parser.add_argument("--tie", type=float, default=0.1, help="top-2 gap below which it is a tie")
+    parser.add_argument("--tie", type=float, default=0.05, help="top-2 gap below which it is a tie")
     return parser
 
 

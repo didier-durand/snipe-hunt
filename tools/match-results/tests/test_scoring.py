@@ -68,3 +68,20 @@ def test_score_is_capped_at_one(goals: list[dict[str, Any]]) -> None:
     }
     score, _ = match_findings.score(finding, goals[0])
     assert score == 1.0
+
+
+def test_regex_signals_match_alg_none_variants() -> None:
+    """`re:` signals cover quoting and spacing variants of the same payload."""
+    goal = {"class": "jwt", "cwe": [347], "signals": ["re:alg[^a-z0-9]{0,6}none"], "surface": {"endpoints": []}}
+    for summary in ("alg=none token accepted", '"alg": "none" accepted', "alg : none"):
+        finding = {"name": "", "vulnclass": "", "summary": summary, "evidence": ""}
+        points, reasons = match_findings.signal_points(finding, goal, summary.lower())
+        assert points == 0.10, summary
+        assert reasons == ["signal 're:alg[^a-z0-9]{0,6}none'"]
+
+
+def test_invalid_regex_signal_is_ignored() -> None:
+    """A broken pattern must not crash or score."""
+    goal = {"class": "x", "cwe": [], "signals": ["re:unclosed("], "surface": {"endpoints": []}}
+    finding = {"name": "", "vulnclass": "", "summary": "", "evidence": ""}
+    assert match_findings.signal_points(finding, goal, "") == (0.0, [])
