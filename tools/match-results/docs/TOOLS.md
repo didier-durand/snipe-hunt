@@ -27,9 +27,9 @@ uv sync
 uv run pylint build_map.py match_findings.py     # 10.00/10, zero errors
 ```
 
-`build_map.py` writes next to itself (`juice-shop-vuln-map.yaml`, `.md`) and to
-`docs/FINDINGS.md`; `JUICE_MAP_OUT=<dir>` moves the two map files elsewhere. Run it
-from anywhere; the manifest path is `__file__`-relative.
+`build_map.py` writes the YAML next to itself, the human-readable map into
+`targets/juice-shop/`, and `docs/FINDINGS.md` next to this file; `JUICE_MAP_OUT=<dir>`
+moves the YAML only. Run it from anywhere; the manifest path is repo-root-relative.
 
 ## `build_map.py`
 
@@ -42,7 +42,7 @@ Outputs, always all three in one run:
 | Path | Content |
 |---|---|
 | `juice-shop-vuln-map.yaml` | machine map: 118 goal records |
-| `juice-shop-vuln-map.md` | human tables: class · CWE · endpoints · signals, per category |
+| `../../targets/juice-shop/juice-shop-vuln-map.md` | human tables: class · CWE · endpoints · signals, per category |
 | `tools/match-results/docs/FINDINGS.md` | full reference: one documented block per goal |
 
 **Exit codes:** `0` success; `2` curated table out of sync with the manifest (the

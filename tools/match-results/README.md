@@ -11,6 +11,7 @@ coverage_report.py    per-run coverage: discovered / tied / missing goals
 ../../targets/juice-shop/challenges.yml   pinned manifest (MIT, see NOTICE)
 docs/TOOLS.md         CLI, scoring model, data schema, maintenance
 docs/FINDINGS.md      generated reference: every goal, documented
+juice-shop-vuln-map.yaml  generated machine map (bundled, matcher input)
 examples/             synthetic findings covering a match, a collision, a miss
 ```
 

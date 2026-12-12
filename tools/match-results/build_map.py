@@ -21,11 +21,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(os.environ.get(
     "JUICE_SHOP_MANIFEST", REPO_ROOT / "targets" / "juice-shop" / "challenges.yml"
 ))
-# Generated artifacts default into this directory; set JUICE_MAP_OUT=<dir> to
-# publish them next to a working engagement directory instead.
+# The machine map stays with the tooling (matcher input); the human-readable map
+# is target documentation and lives with the target. JUICE_MAP_OUT moves the YAML.
 OUT_DIR = Path(os.environ.get("JUICE_MAP_OUT", str(Path(__file__).resolve().parent)))
 OUT_YAML = OUT_DIR / "juice-shop-vuln-map.yaml"
-OUT_MD = OUT_DIR / "juice-shop-vuln-map.md"
+OUT_MD = REPO_ROOT / "targets" / "juice-shop" / "juice-shop-vuln-map.md"
 OUT_FINDINGS = Path(__file__).parent / "docs" / "FINDINGS.md"
 
 CATEGORY_ORDER = [
@@ -421,7 +421,7 @@ FINDINGS_OUTRO = """
 ## Using this reference
 
 - To assign findings: `match_findings.py` (see `docs/TOOLS.md`).
-- To read the same data as tables: `juice-shop-vuln-map.md`.
+- To read the same data as tables: `targets/juice-shop/juice-shop-vuln-map.md`.
 - To read it as data: `juice-shop-vuln-map.yaml`.
 - To change an entry: edit the `C` table in `build_map.py`, then rebuild — the build
   fails if the curated table and the manifest disagree on keys.
@@ -467,8 +467,9 @@ def build_goals(manifest: list[dict]) -> list[dict]:
 
 MD_INTRO = """# Juice Shop vulnerability map for finding assignment
 
-Companion to `juice-shop.md`. Where that document answers *what the challenges are*,
-this one answers *which challenge a finding belongs to*.
+Companion to [`README.md`](README.md) and [`CHALLENGES.md`](CHALLENGES.md). Where
+those answer *what the target and its challenges are*, this one answers *which
+challenge a finding belongs to*.
 
 Compiled 2026-12-11 from `juice-shop/juice-shop@9fdb1f8` (v20.5.0): the challenge
 manifest, the Express route table (`server.ts`), the verifiers in `routes/verify.ts`
@@ -508,7 +509,8 @@ section, UI notifications) and OSINT goals that require information not present 
 the finding (photos, public profiles) should be flagged for human review rather than
 force-matched.
 
-The full table follows. Machine-readable twin: `juice-shop-vuln-map.yaml`.
+The full table follows. Machine-readable twin:
+`../../tools/match-results/juice-shop-vuln-map.yaml`.
 
 """
 
