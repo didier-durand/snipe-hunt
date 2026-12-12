@@ -29,8 +29,8 @@ ignore_missing_imports = false
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["match-results/tests"]
-pythonpath = ["match-results"]
+testpaths = ["match-results/tests", "tests"]
+pythonpath = [".", "match-results"]
 addopts = "--cov --cov-report=term-missing"
 
 [tool.coverage.run]
