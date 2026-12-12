@@ -1,7 +1,7 @@
 [project]
 name = "snipe-hunt-tools"
 version = "1.0.0"
-description = "Tooling for snipe-hunt benchmarks: goal maps, finding assignment and run coverage"
+description = "Tooling for snipe-hunt benchmarks: goal maps, finding assignment, run coverage and report rendering"
 requires-python = ">=3.12"
 dependencies = ["pyyaml>=6.0"]
 
@@ -29,14 +29,14 @@ ignore_missing_imports = false
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["match-results/tests", "tests"]
-pythonpath = [".", "match-results"]
+testpaths = ["match-results/tests", "artex-report/tests", "tests"]
+pythonpath = [".", "match-results", "artex-report"]
 addopts = "--cov --cov-report=term-missing"
 
 [tool.coverage.run]
-source = ["match-results"]
+source = ["match-results", "artex-report"]
 branch = true
-omit = ["match-results/tests/*"]
+omit = ["match-results/tests/*", "artex-report/tests/*", "tests/*"]
 
 [tool.ruff]
 line-length = 120

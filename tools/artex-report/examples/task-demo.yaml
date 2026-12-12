@@ -1,0 +1,114 @@
+# Example ARTEX-style task export. Replace with your own task + findings.
+task:
+  title: "Juice Shop — API authentication & injection sweep"
+  goal: "Identify authentication and injection weaknesses in the OWASP Juice Shop API"
+  client: "Internal lab"
+  author: "pentest-lab"
+  scope: "http://juice-shop.internal:3000 (API only)"
+  coverage:
+    completeness:
+      state: partial
+      caveat: "4 of 9 API groups exercised before the 45-minute budget expired"
+    entries: 27
+    gaps:
+      - "No authenticated coverage of /rest/basket/* (test account locked)"
+      - "GraphQL endpoint discovered but not enumerated"
+
+assets:
+  web: 1
+  api: 3
+  host: 1
+
+findings:
+  - id: 101
+    name: "SQL injection in /rest/products/search"
+    vuln_class: sql-injection
+    severity: critical
+    status: confirmed
+    report_state: written
+    confidence: high
+    verification: "reproduced twice, second time from a clean container"
+    evidence_version: 2
+    found_at: "2026-12-10T13:58:00"
+    usage: {calls: 31, input_tokens: 268000, output_tokens: 14100, cost_eur: 0.11}
+    task: "Juice Shop — API authentication & injection sweep"
+    summary: |
+      The `q` parameter is concatenated into the SQLite query behind the product
+      search, so a UNION payload returns rows from the `Users` table and leaks
+      password hashes for every account.
+    poc: |
+      GET /rest/products/search?q=test'))%20UNION%20SELECT%20id,email,password,1,1,1,1,1,1%20FROM%20Users--
+      Host: juice-shop.internal:3000
+      -> 200, 3 rows, each with an unsalted MD5 hash
+    evidence: |
+      HTTP/1.1 200 OK
+      Content-Type: application/json
+
+      {"status":"success","data":[...]}
+    report:
+      overview: |
+        The search handler builds its SQLite statement by string concatenation
+        rather than parameter binding.
+      impact: |
+        Full read access to the Users table: emails, password hashes, and the
+        security answers stored alongside them.
+      reproduction: |
+        1. Send the PoC request above.
+        2. Observe the leaked hash rows in the response body.
+      evidence: |
+        200 OK, JSON `data` array of 3 User rows: id, email, MD5(password), role.
+      remediation: |
+        Use parameterised queries (`db.each(sql, [q])`) and reject
+        single-quote-heavy input at the edge.
+  - id: 102
+    name: "JWT 'none' algorithm accepted by /rest/user/whoami"
+    vuln_class: broken-authentication
+    severity: high
+    status: confirmed
+    report_state: draft
+    confidence: medium
+    verification: "single observation, token replayed once"
+    evidence_version: 1
+    found_at: "2026-12-10T14:12:00"
+    summary: |
+      A JWT with `"alg":"none"` and no signature is accepted, letting any claimed
+      identity through without a key.
+    poc: |
+      eyJhbGciOiJub25lIn0.eyJlbWFpbCI6ImFkbWluQGp1aWNlLXNoLm9wIn0.
+    report:
+      overview: "Signature verification is skipped when alg is none."
+      impact: "Impersonation of any user, including admin."
+      reproduction: "Send the token in the Authorization header to /rest/user/whoami."
+
+# ---------------------------------------------------------------------------
+# LLM usage. Accepts ARTEX's `llm_usage` ledger rows directly (input_tokens
+# includes cache_read; `worker` is aliased to `agent`), or pre-aggregated
+# `by_model` / `by_agent` rollups, or bare `totals`. Prices are EUR per 1M
+# tokens, as on an ARTEX LLM profile; omit `pricing` and costs print as
+# "not priced" rather than being invented.
+usage:
+  currency: EUR
+  duration_seconds: 1596        # 26m 36s of wall clock
+  turns: 38                     # planner rounds / turns
+  budget_tokens: 2000000        # ARTEX_TASK_BUDGET_TOKENS, when a cap is set
+  pricing:
+    openrouter/deepseek-v4.1-flash:
+      input_per_m: 0.27
+      output_per_m: 1.10
+      cache_read_per_m: 0.07
+    openrouter/anthropic/claude-sonnet-4.5:
+      input_per_m: 3.00
+      output_per_m: 15.00
+      cache_read_per_m: 0.30
+  ledger:
+    - {model: "openrouter/deepseek-v4.1-flash", worker: planner, calls: 14,
+       input_tokens: 182000, output_tokens: 12400, cache_read: 120000, latency_ms: 2100}
+    - {model: "openrouter/deepseek-v4.1-flash", worker: worker, calls: 168,
+       input_tokens: 1420000, output_tokens: 74000, cache_read: 640000, latency_ms: 3400}
+    - {model: "openrouter/anthropic/claude-sonnet-4.5", worker: worker, calls: 22,
+       input_tokens: 196000, output_tokens: 8100, cache_read: 41000, latency_ms: 6100}
+    - {model: "openrouter/deepseek-v4.1-flash", worker: judge, calls: 8,
+       input_tokens: 42000, output_tokens: 1800, cache_read: 0, latency_ms: 900}
+    - {model: "openrouter/deepseek-v4.1-flash", worker: mainagent, calls: 2,
+       input_tokens: 44000, output_tokens: 1100, cache_read: 0, latency_ms: 1800,
+       status: error}
