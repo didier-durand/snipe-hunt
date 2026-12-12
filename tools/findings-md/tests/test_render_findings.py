@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -177,3 +178,24 @@ def test_cli_errors_exit_two(tmp_path: Path) -> None:
     bad = tmp_path / "bad.json"
     bad.write_text("{nope", encoding="utf-8")
     assert rf.main(["--input", str(bad)]) == 2
+
+
+def test_slug_matches_github_conventions() -> None:
+    """Punctuation is dropped, spaces become hyphens, duplicates get a suffix."""
+    assert rf.github_slug("1. Scoreboard") == "1-scoreboard"
+    assert rf.github_slug("Findings — High") == "findings--high"
+    assert rf.github_slug("🚀 Features") == "-features"
+    slugger = rf.Slugger()
+    assert slugger.slug("Same") == "same"
+    assert slugger.slug("Same") == "same-1"
+
+
+def test_index_links_resolve_to_the_detail_sections() -> None:
+    """Every index link points at a heading slug in the same document."""
+    findings = [{"id": str(i), "name": f"Finding {i}", "severity": "low", "summary": "x"} for i in range(1, 3)]
+    text = rf.render(findings, "f.json", "T", NOW)
+    refs = re.findall(r"\]\(#([^)]+)\)", text)
+    heads = re.findall(r"^## (.+)$", text, re.M)
+    slugger = rf.Slugger()
+    anchors = {slugger.slug(head) for head in heads}
+    assert refs and all(ref in anchors for ref in refs)
