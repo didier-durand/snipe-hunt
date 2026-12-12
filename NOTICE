@@ -17,6 +17,12 @@ ARTEX finding format
   (https://github.com/BaaRai/ARTEX, AGPL-3.0). No ARTEX code is vendored or
   linked; only its documented export shape is consumed.
 
+targets/dvwa/ catalogue
+  Module names, objectives and level behaviour summarised from DVWA
+  (https://github.com/digininja/DVWA, GPL-3.0), release 2.5 / commit 5c41a21.
+  No DVWA code is vendored; the catalogue wording is ours, upstream text remains
+  GPL-3.0.
+
 Wikipedia quotation
   The snipe-hunt definition quoted at the top of README.md is from Wikipedia's
   "Snipe hunt" article (https://en.wikipedia.org/wiki/Snipe_hunt), licensed
