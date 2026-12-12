@@ -1,0 +1,12 @@
+[project]
+name = "match-results"
+version = "1.0.0"
+description = "Score pentest-framework findings against a versioned goal map and report run coverage"
+requires-python = ">=3.12"
+dependencies = ["pyyaml>=6.0"]
+
+[dependency-groups]
+dev = ["pylint>=3.2"]
+
+[tool.pylint]
+max-line-length = 120

@@ -1,0 +1,31 @@
+name: python
+
+on:
+  push:
+    paths:
+      - "tools/match-results/**"
+      - ".github/workflows/python.yml"
+  pull_request:
+    paths:
+      - "tools/match-results/**"
+
+jobs:
+  match-results:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/match-results
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: lint
+        run: uv run pylint build_map.py match_findings.py coverage_report.py
+      - name: generated map is up to date
+        run: |
+          uv run build_map.py
+          git diff --exit-code
+      - name: matcher smoke
+        run: uv run match_findings.py --findings examples/artex-findings.json --out /tmp/assignments.yaml
+      - name: coverage smoke
+        run: uv run coverage_report.py --findings examples/artex-findings.json --out /tmp/coverage.md
