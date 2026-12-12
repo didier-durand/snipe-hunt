@@ -104,6 +104,9 @@ used for the benchmark:
   ARTEX v0.7.1: dual graphs, planner/worker engine, sandbox and guard.
 - [`pen-frameworks/strix-architecture.md`](pen-frameworks/strix-architecture.md) —
   Strix v1.8.1: agent tree, tool plane, sandbox and reporting.
+- [`pen-frameworks/artex-vs-strix.md`](pen-frameworks/artex-vs-strix.md) —
+  capability comparison: shared ground, differences, trade-offs and how the two
+  frameworks complement each other.
 
 ## Tooling
 
