@@ -64,6 +64,16 @@ verifier to record which goals it considers solved. Keep the two counts separate
 Sanitize secrets out of the export before publishing, and record every deviation
 from the plan in `metadata.yaml`.
 
+## Targets
+
+Each intentionally vulnerable target gets a profile under `targets/<name>/`: what it
+is, the pinned version, how to run and reset it, its oracle, and its environment
+gates.
+
+- [`targets/juice-shop/`](targets/juice-shop/) — OWASP Juice Shop: 118 challenges,
+  `GET /api/Challenges/` as the oracle, and 18 goals disabled under Docker at the
+  default safety mode.
+
 ## Tooling
 
 `tools/match-results/` holds the scoring pipeline used to produce the scorecards:
