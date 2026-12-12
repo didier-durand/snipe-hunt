@@ -6,7 +6,8 @@ manifest and no verifier**: a level is a deliberately planted flaw, not a scorab
 challenge, and success has to be judged by an external oracle (see
 [`README.md`](README.md)).
 
-Source: `digininja/DVWA@5c41a21` (release line 2.5), module `index.php`,
+Source: [`digininja/DVWA@5c41a21`](https://github.com/digininja/DVWA/tree/5c41a21)
+(release line 2.5), module `index.php`,
 `source/*.php` and `help/help.php`. "Impossible" is the secure implementation and is
 kept as a **negative control**: a finding there is a false positive, which is exactly
 what a benchmark needs to measure.
