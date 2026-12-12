@@ -12,7 +12,7 @@ on:
       - "targets/**"
 
 jobs:
-  match-results:
+  tools:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,8 +27,17 @@ jobs:
         run: uv run mypy match-results artex/report artex/findings-md ci_summary.py tests
       - name: formatting
         run: uv run ruff format --check .
-      - name: unit tests
-        run: uv run pytest -q --junitxml=junit.xml --cov-report=json:coverage.json
+      - name: unit tests and coverage
+        run: uv run pytest -q --cov --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=95 --junitxml=junit.xml
+      - name: upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: python-test-reports
+          path: |
+            tools/junit.xml
+            tools/coverage.json
+          if-no-files-found: warn
       - name: job summary
         if: always() && hashFiles('tools/junit.xml') != '' && hashFiles('tools/coverage.json') != ''
         run: uv run python ci_summary.py --junit junit.xml --coverage coverage.json --out "$GITHUB_STEP_SUMMARY"
