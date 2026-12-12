@@ -80,6 +80,13 @@ class ClassRecord:
     family: set[str] = field(default_factory=set)
 
 
+def cwe_markdown(values: set[int]) -> str:
+    """Link every CWE to its MITRE definition, or an em dash when none applies."""
+    if not values:
+        return "—"
+    return ", ".join(f"[CWE-{value}](https://cwe.mitre.org/data/definitions/{value}.html)" for value in sorted(values))
+
+
 def class_inventory() -> dict[str, ClassRecord]:
     """One record per class: goals, CWE/OWASP, synonyms, keywords and family."""
     manifest = yaml.safe_load(build_map.MANIFEST.read_text(encoding="utf-8"))
@@ -137,7 +144,7 @@ def render(inventory: dict[str, ClassRecord]) -> str:
     ]
     for name in sorted(inventory):
         record = inventory[name]
-        cwe = ", ".join(f"CWE-{value}" for value in sorted(record.cwe)) or "—"
+        cwe = cwe_markdown(record.cwe)
         goal_count = len(record.goals)
         lines.append(f"| [{name}](#{name}) | {cwe} | {goal_count} | {DEFINITIONS.get(name, '—')} |")
     lines += ["", "## Classes", ""]
@@ -145,7 +152,7 @@ def render(inventory: dict[str, ClassRecord]) -> str:
         record = inventory[name]
         lines.append(f"### {name}\n")
         lines.append(f"{DEFINITIONS.get(name, 'No definition recorded.')}\n")
-        cwe = ", ".join(f"CWE-{value}" for value in sorted(record.cwe)) or "—"
+        cwe = cwe_markdown(record.cwe)
         owasp = ", ".join(sorted(record.owasp)) or "—"
         lines.append(f"- **CWE**: {cwe}")
         lines.append(f"- **OWASP**: {owasp}")

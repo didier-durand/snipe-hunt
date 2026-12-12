@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -41,3 +42,12 @@ def test_main_writes_the_document(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     text = target.read_text(encoding="utf-8")
     assert text.startswith("# ARTEX findings — Class reference")
     assert "## How the matcher uses the class" in text
+
+
+def test_cwe_mentions_are_linked_to_mitre() -> None:
+    """Every CWE in the document points at its MITRE definition."""
+    text = build_classes.render(build_classes.class_inventory())
+    assert "[CWE-89](https://cwe.mitre.org/data/definitions/89.html)" in text
+    assert "[CWE-79](https://cwe.mitre.org/data/definitions/79.html)" in text
+    # no bare, unlinked CWE-N left in the document
+    assert not re.search(r"(?<!\[)CWE-\d+\]", text)
