@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "tools/match-results/**"
+      - "targets/**/challenges.yml"
       - ".github/workflows/python.yml"
   pull_request:
     paths:
       - "tools/match-results/**"
+      - "targets/**/challenges.yml"
 
 jobs:
   match-results:
