@@ -105,6 +105,7 @@ gates.
 | `match_findings.py` | Assigns each framework finding to a goal, with confidence, reasons and alternatives |
 | `coverage_report.py` | Per-run report: goals discovered, tied, and missing; findings outside the goal model |
 | `artex-report/artex_report.py` | Renders ARTEX-style task reports (findings, coverage gaps, LLM usage in calls/tokens/EUR) |
+| `findings-md/render_findings.py` | Turns a findings JSON export into a Markdown dossier (summary, index, evidence, reports) |
 
 ```bash
 cd tools
