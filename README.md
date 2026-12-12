@@ -87,6 +87,7 @@ gates.
 ```bash
 cd tools
 uv sync
+uv run pytest -q            # unit suite, 95% line floor
 uv run match-results/match_findings.py --findings match-results/examples/artex-findings.json \
   --out /tmp/assignments.yaml
 ```

@@ -87,11 +87,37 @@ FAMILIES = {
 # Words too generic to imply a class on their own: "credential" in two unrelated
 # classes must not create a family match.
 GENERIC_TOKENS = {
-    "access", "account", "authentication", "authorization", "broken", "bypass",
-    "client", "control", "credential", "credentials", "data", "disclosure",
-    "exposure", "file", "function", "information", "insufficient", "level",
-    "missing", "object", "read", "recovery", "request", "sensitive", "server",
-    "session", "side", "token", "user", "users", "write",
+    "access",
+    "account",
+    "authentication",
+    "authorization",
+    "broken",
+    "bypass",
+    "client",
+    "control",
+    "credential",
+    "credentials",
+    "data",
+    "disclosure",
+    "exposure",
+    "file",
+    "function",
+    "information",
+    "insufficient",
+    "level",
+    "missing",
+    "object",
+    "read",
+    "recovery",
+    "request",
+    "sensitive",
+    "server",
+    "session",
+    "side",
+    "token",
+    "user",
+    "users",
+    "write",
 }
 
 PATH_RE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b\s+(https?://[^\s\"'<>]+|/[^\s\"'<>]*)")
@@ -125,10 +151,7 @@ def class_candidates(value: str) -> list[str]:
 
 def finding_text(finding: dict[str, Any]) -> str:
     """Concatenate every textual field that may carry exploit evidence."""
-    parts = [
-        str(finding.get(k) or "")
-        for k in ("name", "vulnclass", "summary", "evidence", "report", "status")
-    ]
+    parts = [str(finding.get(k) or "") for k in ("name", "vulnclass", "summary", "evidence", "report", "status")]
     for binding in finding.get("traffic_bindings") or []:
         snap = binding.get("snapshot") or {}
         parts.extend([str(snap.get("method") or ""), str(snap.get("url") or "")])
@@ -185,11 +208,9 @@ def class_points(value: str, goal: dict[str, Any]) -> tuple[float, bool, list[st
     """Class agreement: exact 0.35, family 0.2, token 0.12, none 0."""
     candidates = class_candidates(value)
     exact = [c for c in candidates if c == goal["class"]]
-    near = [c for c in candidates if c != goal["class"]
-            and (c in family(goal["class"]) or goal["class"] in family(c))]
+    near = [c for c in candidates if c != goal["class"] and (c in family(goal["class"]) or goal["class"] in family(c))]
     tokens = set(goal["class"].split("-")) | set(family(goal["class"]))
-    fuzzy = [c for c in candidates if c not in exact + near
-             and (tokens & set(c.split("-"))) - GENERIC_TOKENS]
+    fuzzy = [c for c in candidates if c not in exact + near and (tokens & set(c.split("-"))) - GENERIC_TOKENS]
     if exact:
         return 0.35, True, [f"class={exact[0]}"]
     if near:
@@ -264,24 +285,26 @@ def load_findings_md(path: Path) -> list[dict[str, Any]]:
     heads = list(MD_HEADING.finditer(text))
     findings: list[dict[str, Any]] = []
     for i, head in enumerate(heads):
-        block = text[head.end(): heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        block = text[head.end() : heads[i + 1].start() if i + 1 < len(heads) else len(text)]
         block = re.sub(r"\n---\s*$", "", block)
         fields = {name.strip().lower(): value.strip() for name, value in MD_FIELD.findall(block[:2000])}
         stripped = block.lstrip("\n")
         body_start = stripped.find("\n\n")
         body = stripped[body_start:].strip() if body_start >= 0 else stripped.strip()
         summary = body.split("\n\n", 1)[0].strip()
-        findings.append({
-            "id": fields.get("finding record", "#" + head.group(1)).lstrip("#"),
-            "name": head.group(3).strip(),
-            "severity": head.group(2).lower(),
-            "vulnclass": fields.get("class", ""),
-            "status": fields.get("status", ""),
-            "summary": re.sub(r"\*\*[^*]+:\*\*", "", summary),
-            "evidence": body,
-            "report": "",
-            "found_at": fields.get("found at", ""),
-        })
+        findings.append(
+            {
+                "id": fields.get("finding record", "#" + head.group(1)).lstrip("#"),
+                "name": head.group(3).strip(),
+                "severity": head.group(2).lower(),
+                "vulnclass": fields.get("class", ""),
+                "status": fields.get("status", ""),
+                "summary": re.sub(r"\*\*[^*]+:\*\*", "", summary),
+                "evidence": body,
+                "report": "",
+                "found_at": fields.get("found at", ""),
+            }
+        )
     return findings
 
 
@@ -293,14 +316,15 @@ def load_findings(path: Path) -> list[dict[str, Any]]:
         return load_findings_md(path)
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict):
+        if "findings" not in data and "data" not in data:
+            raise ValueError("object export must carry a 'findings' or 'data' key")
         data = data.get("findings") or data.get("data") or []
     if not isinstance(data, list):
         raise ValueError("findings file must be a list or {findings: [...]}")
     return data
 
 
-def assign(findings: list[dict[str, Any]], goals: list[dict[str, Any]],
-           threshold: float, tie: float) -> dict[str, Any]:
+def assign(findings: list[dict[str, Any]], goals: list[dict[str, Any]], threshold: float, tie: float) -> dict[str, Any]:
     """Assign every finding to its best goal, surfacing ties and misses."""
     result: dict[str, Any] = {"assignments": [], "ambiguous": [], "unmatched": []}
     for finding in findings:
@@ -353,8 +377,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--findings", type=Path, required=True, help="ARTEX findings export (JSON)")
     bundled = Path(__file__).resolve().parent / "juice-shop-vuln-map.yaml"
-    parser.add_argument("--map", type=Path,
-                        default=bundled if bundled.exists() else Path("juice-shop-vuln-map.yaml"))
+    parser.add_argument("--map", type=Path, default=bundled if bundled.exists() else Path("juice-shop-vuln-map.yaml"))
     parser.add_argument("--out", type=Path, help="write YAML (default: stdout)")
     parser.add_argument("--threshold", type=float, default=0.5, help="minimum confidence")
     parser.add_argument("--tie", type=float, default=0.1, help="top-2 gap below which it is a tie")

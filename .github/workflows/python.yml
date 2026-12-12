@@ -3,12 +3,12 @@ name: python
 on:
   push:
     paths:
-      - "tools/match-results/**"
+      - "tools/**"
       - "targets/**/challenges.yml"
       - ".github/workflows/python.yml"
   pull_request:
     paths:
-      - "tools/match-results/**"
+      - "tools/**"
       - "targets/**/challenges.yml"
 
 jobs:
@@ -22,12 +22,14 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - name: lint
-        run: uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py
+        run: uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py match-results/tests/*.py
+      - name: type check
+        run: uv run mypy match-results
+      - name: formatting
+        run: uv run ruff format --check .
+      - name: unit tests
+        run: uv run pytest -q
       - name: generated map is up to date
         run: |
           uv run match-results/build_map.py
           git diff --exit-code
-      - name: matcher smoke
-        run: uv run match-results/match_findings.py --findings match-results/examples/artex-findings.json --out /tmp/assignments.yaml
-      - name: coverage smoke
-        run: uv run match-results/coverage_report.py --findings match-results/examples/artex-findings.json --out /tmp/coverage.md

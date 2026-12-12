@@ -24,8 +24,18 @@ One Python project covers every tool under `tools/` (py3.12, pyyaml, pylint at
 cd tools
 uv venv --python 3.12 .venv
 uv sync
-uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py
+uv run pylint match-results/build_map.py match-results/match_findings.py \
+  match-results/coverage_report.py match-results/tests/*.py
+uv run mypy match-results
+uv run ruff format --check .
+uv run pytest -q
 ```
+
+The test suite lives in `match-results/tests/` (pytest, `--cov` with a 95% line
+floor). `build_map.py` is the one file excluded from `ruff format`: its curated
+table is hand-laid data that the formatter triples in size; it stays
+pylint-checked and behaviourally tested. Everything else, including tests, is
+formatted and type-checked.
 
 `build_map.py` writes the YAML next to itself, the human-readable map into
 `targets/juice-shop/`, and `docs/FINDINGS.md` next to this file; `JUICE_MAP_OUT=<dir>`
