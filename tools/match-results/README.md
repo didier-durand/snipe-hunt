@@ -13,6 +13,7 @@ docs/TOOLS.md         CLI, scoring model, data schema, maintenance
 docs/FINDINGS.md      generated reference: every goal, documented
 juice-shop-vuln-map.yaml  generated machine map (bundled, matcher input)
 examples/             synthetic findings covering a match, a collision, a miss
+tests/                unit tests: parsing, scoring, assignment, coverage, map build
 ```
 
 The Python project lives one level up, at `tools/`, so every tool under this
@@ -22,7 +23,10 @@ directory shares one environment and one lockfile.
 cd tools
 uv venv --python 3.12 .venv
 uv sync
-uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py
+uv run pylint match-results/build_map.py match-results/match_findings.py \
+  match-results/coverage_report.py match-results/tests/*.py
+uv run mypy match-results
+uv run pytest -q
 
 uv run match-results/match_findings.py --findings match-results/examples/artex-findings.json \
   --out /tmp/assignments.yaml

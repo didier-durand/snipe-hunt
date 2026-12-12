@@ -6,7 +6,45 @@ requires-python = ">=3.12"
 dependencies = ["pyyaml>=6.0"]
 
 [dependency-groups]
-dev = ["pylint>=3.2"]
+dev = [
+    "mypy>=2.4.1",
+    "pylint>=3.2",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+    "types-pyyaml>=6.0.12.20261206",
+]
 
 [tool.pylint]
 max-line-length = 120
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = false
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["match-results/tests"]
+pythonpath = ["match-results"]
+addopts = "--cov --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["match-results"]
+branch = true
+omit = ["match-results/tests/*"]
+
+[tool.ruff]
+line-length = 120
+# The curated goal table in build_map.py is data laid out by hand; the formatter
+# explodes it threefold. It stays pylint-checked, just not reformatted.
+extend-exclude = ["match-results/build_map.py"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95
+skip_covered = true
