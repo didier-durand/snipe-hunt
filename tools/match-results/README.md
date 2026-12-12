@@ -15,14 +15,19 @@ juice-shop-vuln-map.yaml  generated machine map (bundled, matcher input)
 examples/             synthetic findings covering a match, a collision, a miss
 ```
 
+The Python project lives one level up, at `tools/`, so every tool under this
+directory shares one environment and one lockfile.
+
 ```bash
-cd tools/match-results
+cd tools
 uv venv --python 3.12 .venv
 uv sync
-uv run pylint build_map.py match_findings.py coverage_report.py
+uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py
 
-uv run match_findings.py --findings examples/artex-findings.json --out /tmp/assignments.yaml
-uv run coverage_report.py --findings examples/artex-findings.json --out /tmp/coverage.md
+uv run match-results/match_findings.py --findings match-results/examples/artex-findings.json \
+  --out /tmp/assignments.yaml
+uv run match-results/coverage_report.py --findings match-results/examples/artex-findings.json \
+  --out /tmp/coverage.md
 ```
 
 The bundled `juice-shop-vuln-map.yaml` is generated and committed, so the matcher
