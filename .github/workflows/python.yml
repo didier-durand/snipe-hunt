@@ -30,7 +30,7 @@ jobs:
       - name: unit tests
         run: uv run pytest -q --junitxml=junit.xml --cov-report=json:coverage.json
       - name: job summary
-        if: always()
+        if: always() && hashFiles('tools/junit.xml') != '' && hashFiles('tools/coverage.json') != ''
         run: uv run python ci_summary.py --junit junit.xml --coverage coverage.json --out "$GITHUB_STEP_SUMMARY"
       - name: generated map is up to date
         run: |

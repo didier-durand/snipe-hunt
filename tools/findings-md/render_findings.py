@@ -6,6 +6,8 @@ then one section per finding with its quality metadata, evidence and the
 reporter-written detailed report.
 """
 
+# pylint: disable=duplicate-code  # fence/shift helpers are deliberately local:
+# the tools are independent, and sharing a package would couple their releases.
 from __future__ import annotations
 
 import argparse
