@@ -17,6 +17,8 @@
 >
 > — Wikipedia, [Snipe hunt](https://en.wikipedia.org/wiki/Snipe_hunt), CC BY-SA 4.0
 >
+> *For my French readers: it's our "chasse au Dahu".*
+>
 > Same energy, better hardware: the frameworks hunt, the targets are fake, and the
 > scoreboard is the only thing that saw the bird.
 
