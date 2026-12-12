@@ -14,7 +14,7 @@
 > scoreboard is the only thing that saw the bird.
 
 snipe-hunt publishes the raw results of pentesting benchmarks: a target (OWASP Juice
-Shop, DVWA, a honeypot), a framework (ARTEX, and whatever else is run), the exact
+Shop, DVWA, a honeypot), a framework (ARTEX, Strix and whatever else is run), the exact
 versions of both, the goal map used to score the run, the framework's own findings
 export, and the per-goal scorecard derived from it. Runs are kept side by side so
 results can be compared across frameworks and over time.
