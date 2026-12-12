@@ -85,9 +85,10 @@ gates.
 | `coverage_report.py` | Per-run report: goals discovered, tied, and missing; findings outside the goal model |
 
 ```bash
-cd tools/match-results
+cd tools
 uv sync
-uv run match_findings.py --findings examples/artex-findings.json --out /tmp/assignments.yaml
+uv run match-results/match_findings.py --findings match-results/examples/artex-findings.json \
+  --out /tmp/assignments.yaml
 ```
 
 The goal map is target-specific and versioned; the matcher is deliberately

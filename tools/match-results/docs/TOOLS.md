@@ -11,20 +11,20 @@ tools/match-results/
 ├── docs/FINDINGS.md            # generated: all 118 goals, fully documented
 ├── docs/TOOLS.md               # this file
 ├── examples/artex-findings.json# 7 synthetic findings: matches, collision, unmappable
-├── pyproject.toml              # py3.12, pyyaml, pylint (max-line-length 120)
+└── (project files live at tools/: pyproject.toml, uv.lock)
 └── README.md                   # index + quickstart
 ```
 
 ## Environment
 
-Per house Python standards: project-local venv, created imperatively, no system
-Python.
+One Python project covers every tool under `tools/` (py3.12, pyyaml, pylint at
+`max-line-length = 120`), created imperatively, no system Python.
 
 ```bash
-cd tools/match-results
+cd tools
 uv venv --python 3.12 .venv
 uv sync
-uv run pylint build_map.py match_findings.py     # 10.00/10, zero errors
+uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py
 ```
 
 `build_map.py` writes the YAML next to itself, the human-readable map into
@@ -34,7 +34,7 @@ moves the YAML only. Run it from anywhere; the manifest path is repo-root-relati
 ## `build_map.py`
 
 ```bash
-python build_map.py        # no flags, no arguments, exit 0 or 2
+python match-results/build_map.py   # no arguments, exit 0 or 2
 ```
 
 Outputs, always all three in one run:
@@ -83,7 +83,7 @@ Conventions that keep the map honest:
 ## `match_findings.py`
 
 ```bash
-uv run match_findings.py --findings FINDINGS.json \
+uv run match-results/match_findings.py --findings FINDINGS.json \
                          [--map MAP.yaml] [--out ASSIGNMENTS.yaml] \
                          [--threshold 0.5] [--tie 0.1]
 ```
@@ -179,7 +179,7 @@ summary: {findings: 7, assigned: 6, ambiguous: 0, unmatched: 1, threshold: 0.5}
 Answers "which goals did this run find, and which not" over a whole export.
 
 ```bash
-uv run coverage_report.py --findings /path/to/findings.json \
+uv run match-results/coverage_report.py --findings /path/to/findings.json \
     [--map juice-shop-vuln-map.yaml] [--out coverage-report.md] \
     [--threshold 0.5] [--band 0.05]
 ```

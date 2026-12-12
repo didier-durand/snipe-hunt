@@ -1,7 +1,7 @@
 [project]
-name = "match-results"
+name = "snipe-hunt-tools"
 version = "1.0.0"
-description = "Score pentest-framework findings against a versioned goal map and report run coverage"
+description = "Tooling for snipe-hunt benchmarks: goal maps, finding assignment and run coverage"
 requires-python = ">=3.12"
 dependencies = ["pyyaml>=6.0"]
 
