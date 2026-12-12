@@ -29,6 +29,16 @@ jobs:
         run: uv run ruff format --check .
       - name: unit tests and coverage
         run: uv run pytest -q --cov --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=95 --junitxml=junit.xml
+      - name: job summary
+        if: always()
+        run: |
+          if [ -f junit.xml ] && [ -f coverage.json ]; then
+            uv run python ci_summary.py --junit junit.xml --coverage coverage.json > summary.md
+          else
+            printf '# 🧪 Python tests & coverage\n\n⚠️ No test reports: an earlier step failed before pytest wrote junit.xml/coverage.json.\n' > summary.md
+          fi
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "job summary: $(wc -c < summary.md) bytes appended to $GITHUB_STEP_SUMMARY"
       - name: upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -37,19 +47,8 @@ jobs:
           path: |
             tools/junit.xml
             tools/coverage.json
+            tools/summary.md
           if-no-files-found: warn
-      - name: job summary
-        if: always()
-        run: |
-          if [ -f junit.xml ] && [ -f coverage.json ]; then
-            uv run python ci_summary.py --junit junit.xml --coverage coverage.json --out "$GITHUB_STEP_SUMMARY"
-          else
-            {
-              echo '# 🧪 Python tests & coverage'
-              echo
-              echo '⚠️ No test reports: an earlier step failed before pytest wrote junit.xml/coverage.json.'
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
       - name: generated map is up to date
         run: |
           uv run match-results/build_map.py
