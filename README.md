@@ -1,3 +1,10 @@
+<h1 align="center">🚧 WORK IN PROGRESS 🚧</h1>
+
+<p align="center">
+  <b>The format, the tooling and the first target profiles exist — no benchmark runs are published yet.</b><br>
+  Expect layout, field names and results to change while the harness is being built.
+</p>
+
 # snipe-hunt
 
 > ⚠️ Benchmarks of autonomous pentesting frameworks against intentionally
