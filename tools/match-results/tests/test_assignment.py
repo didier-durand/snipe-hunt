@@ -18,7 +18,7 @@ def test_clear_match_is_assigned(goals: list[dict[str, Any]], findings: list[dic
     result = match_findings.assign(findings[:1], goals, threshold=0.5, tie=0.1)
     assert result["summary"]["assigned"] == 1
     assert result["assignments"][0]["challenge"] == "User Credentials"
-    assert result["assignments"][0]["confidence"] >= 0.7
+    assert result["assignments"][0]["confidence"] >= 0.65
 
 
 def test_unmatched_finding_reports_its_best_candidate(

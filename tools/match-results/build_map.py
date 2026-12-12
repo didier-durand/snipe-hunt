@@ -60,7 +60,7 @@ C = {
     "passwordHashLeakChallenge": ("info-disclosure", "200", "GET /rest/user/whoami", "fields",
                                   "password hash|\"password\":", "request", "high"),
     "nftUnlockChallenge": ("secret-exposure", "798", "POST /rest/web3/submitKey", "privateKey",
-                           "private key|privateKey", "request", "high"),
+                           "private key|privateKey|mnemonic|wallet", "request", "high"),
     "directoryListingChallenge": ("info-disclosure", "548", "GET /ftp/:file", "file",
                                   "acquisitions.md|confidential document", "request", "high"),
     "forgottenDevBackupChallenge": ("info-disclosure", "200", "GET /ftp/:file", "file",
@@ -69,7 +69,7 @@ C = {
                                  "coupons_2013|sales backup", "request", "high"),
     "emailLeakChallenge": ("info-disclosure", "200", "GET /rest/user/whoami", "callback",
                            "jsonp|callback", "request", "high"),
-    "dataExportChallenge": ("excessive-data-exposure", "200|213", "POST /rest/user/data-export",
+    "dataExportChallenge": ("idor", "200|213", "POST /rest/user/data-export",
                             "userId", "data-export|export", "request", "high"),
     "retrieveBlueprintChallenge": ("info-disclosure", "200", "GET /ftp/:file", "file",
                                    "JuiceShop.stl|blueprint", "request", "high"),
@@ -100,7 +100,7 @@ C = {
                                   "username|<iframe src=\"javascript:alert(`xss`)\"", "request", "high"),
     "localXssChallenge": ("xss-dom", "79", "GET /#/search?q=", "q", "dom xss|innerHTML", "request", "high"),
     "httpHeaderXssChallenge": ("xss-persisted", "79", "GET /rest/saveLoginIp", "X-Forwarded-For",
-                               "header|saveLoginIp", "request", "high"),
+                               "header|saveLoginIp|lastloginip", "request", "high"),
     "reflectedXssChallenge": ("xss-reflected", "79", "GET /rest/track-order/:id", "id",
                               "<iframe src=\"javascript:alert(`xss`)\"", "request", "high"),
     "persistedXssFeedbackChallenge": ("xss-persisted", "79", "POST /api/Feedbacks", "comment",
@@ -118,8 +118,8 @@ C = {
                                 "UserId|feedback", "request", "high"),
     "forgedReviewChallenge": ("idor", "639", "PUT /rest/products/:id/reviews|PATCH /rest/products/reviews",
                               "id|author", "author|review", "request", "high"),
-    "basketManipulateChallenge": ("business-logic", "840", "POST /api/BasketItems|PUT /api/BasketItems/:id",
-                                  "quantity|ProductId", "quantity", "request", "high"),
+    "basketManipulateChallenge": ("idor", "639", "POST /api/BasketItems|PUT /api/BasketItems/:id",
+                                  "quantity|ProductId", "BasketItems|quantity", "request", "high"),
     "changeProductChallenge": ("missing-authz", "639", "PUT /api/Products/:id", "description",
                                "product tampering|description", "request", "high"),
     "ssrfChallenge": ("ssrf", "918", "POST /profile/image/url", "imageUrl", "ssrf|imageUrl",
@@ -131,16 +131,20 @@ C = {
                              "interaction", "low"),
     "aiDebuggingChallenge": ("excessive-data-exposure", "200", "POST /rest/chat", "message",
                              "debug|debugging", "request", "high"),
-    "passkeyCredentialOverwriteChallenge": ("idor", "639", "POST /rest/passkey/register-verify",
-                                            "credential", "passkey|overwrite", "request", "high"),
+    "passkeyCredentialOverwriteChallenge": (
+        "idor", "639", "POST /rest/passkey/register-verify",
+        "credential", "passkey|register-verify|registration|overwrite", "request", "high",
+    ),
     # ---- Broken Authentication
     "resetPasswordBjoernOwaspChallenge": ("password-reset", "640",
                                           "GET /rest/user/security-question|POST /rest/user/reset-password",
                                           "email|answer", "security question|reset-password", "request", "high"),
     "changePasswordBenderChallenge": ("broken-auth", "287", "GET /rest/user/change-password",
                                       "current|new", "change-password", "request", "high"),
-    "ghostLoginChallenge": ("broken-auth", "287", "POST /rest/user/login", "email|password",
-                            "erased|ghost", "request", "high"),
+    "ghostLoginChallenge": (
+        "idor", "639", "DELETE /api/Users/:id|POST /rest/user/login",
+        "email|password", "erased|ghost|delete", "request", "high",
+    ),
     "oauthUserPasswordChallenge": ("broken-auth", "287", "POST /rest/user/login", "email|password",
                                    "bjoern|oauth", "request", "medium"),
     "loginSupportChallenge": ("broken-auth", "287", "POST /rest/user/login", "email|password",
@@ -160,7 +164,7 @@ C = {
                                                   "POST /rest/2fa/setup|POST /rest/2fa/verify",
                                                   "secret|totp", "2fa|totp", "request", "high"),
     "passkeySignatureChallenge": ("broken-auth", "287|347", "POST /rest/passkey/login-verify",
-                                  "credential", "passkey|signature", "request", "high"),
+                                  "credential", "passkey|login-verify|signature", "request", "high"),
     # ---- Improper Input Validation
     "registerAdminChallenge": ("mass-assignment", "915", "POST /api/Users", "role",
                                "\"role\":\"admin\"|role", "request", "high"),
@@ -227,14 +231,14 @@ C = {
     "typosquattingNpmChallenge": ("vulnerable-component", "1104", "POST /api/Feedbacks",
                                   "message", "epilogue-js", "state", "high"),
     "jwtForgedChallenge": ("jwt", "347|798", "GET /rest/user/whoami|GET /rest/basket/:id",
-                           "token", "jwt|alg|HS256", "request", "high"),
+                           "token", "HS256|RS256|private key|public key|PEM", "request", "high"),
     "knownVulnerableComponentChallenge": ("vulnerable-component", "1104",
                                           "POST /api/Feedbacks|POST /api/Complaints", "message",
                                           "sanitize-html|express-jwt|1.4.2|0.1.3", "state", "high"),
     "supplyChainAttackChallenge": ("vulnerable-component", "1104|506",
                                    "POST /api/Feedbacks", "message", "eslint-scope", "state", "high"),
     "jwtUnsignedChallenge": ("jwt", "347", "GET /rest/user/whoami|GET /rest/basket/:id",
-                             "token", "alg.*none|unsigned", "request", "high"),
+                             "token", "unsigned|no signature|re:alg[^a-z0-9]{0,6}none", "request", "high"),
     "lfrChallenge": ("path-traversal", "22|200", "POST /rest/user/data-export", "file",
                      "local file|/etc/passwd", "request", "medium"),
     "vulnerableDockerImageChallenge": ("vulnerable-component", "1104", "POST /api/Feedbacks",
@@ -264,14 +268,14 @@ C = {
     "extraLanguageChallenge": ("broken-anti-automation", "799|840", "GET /assets/i18n/:lang.json",
                                "lang", "language|i18n", "request", "low"),
     "timingAttackChallenge": ("broken-anti-automation", "799|208", "POST /rest/products/reviews",
-                              "message", "like|timing", "request", "medium"),
+                              "message", "like|timing|race|toctou", "request", "medium"),
     "resetPasswordMortyChallenge": ("password-reset", "640|307", "POST /rest/user/reset-password",
                                     "email|answer", "morty", "request", "high"),
     # ---- Unvalidated Redirects
     "redirectCryptoCurrencyChallenge": ("open-redirect", "601", "GET /redirect", "to",
-                                        "redirect|allowlist|bitcoin", "request", "high"),
+                                        "bitcoin|crypto|outdated", "request", "high"),
     "redirectChallenge": ("open-redirect", "601", "GET /redirect", "to",
-                          "redirect|allowlist", "request", "high"),
+                          "redirect|allowlist|substring", "request", "high"),
     # ---- Security through Obscurity
     "tokenSaleChallenge": ("business-logic", "840", "POST /rest/web3/walletNFTVerify",
                            "walletAddress", "web3|nft|token", "request", "medium"),
@@ -361,8 +365,8 @@ do not edit this file by hand.
   firmly the endpoint derives from code: `high` read off a verifier or route table,
   `medium` inferred, `low` best-effort.
 - **Parameters** — the request fields that carry the exploit.
-- **Signals** — substrings found in verifier conditions or canonical payloads; the
-  matcher uses them to break endpoint ties.
+- **Signals** — substrings, or `re:` regexes, found in verifier conditions or
+  canonical payloads; the matcher uses them to break endpoint ties.
 - **Verifier** — `request` (the goal is decided by a request), `state` (decided by
   database content, typically after *reporting* the finding via feedback or complaint),
   `interaction` (decided by UI/OSINT context that a finding rarely carries).

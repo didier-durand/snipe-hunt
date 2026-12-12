@@ -100,7 +100,7 @@ Conventions that keep the map honest:
 ```bash
 uv run match-results/match_findings.py --findings FINDINGS.json \
                          [--map MAP.yaml] [--out ASSIGNMENTS.yaml] \
-                         [--threshold 0.5] [--tie 0.1]
+                         [--threshold 0.5] [--tie 0.05]
 ```
 
 | Flag | Default | Meaning |
@@ -109,7 +109,7 @@ uv run match-results/match_findings.py --findings FINDINGS.json \
 | `--map` | `juice-shop-vuln-map.yaml` | goal map |
 | `--out` | stdout | YAML output path |
 | `--threshold` | `0.5` | minimum confidence to assign rather than list as unmatched |
-| `--tie` | `0.1` | top-2 gap below which a finding is reported as ambiguous |
+| `--tie` | `0.05` | top-2 gap below which a finding is reported as ambiguous |
 
 **Exit codes:** `0` ran (including "everything unmatched" — that is a result, not an
 error); `2` unreadable input, bad map, or malformed findings.
@@ -133,8 +133,8 @@ than being force-fitted.
 ```
 score = min(1.0,
             0.35 * class_match
-          + 0.45 * endpoint_match
-          + 0.08 * signal_hits
+          + 0.45 * endpoint_match      # body-only endpoint counts 0.3
+          + 0.10 * signal_hits         # body-only signal counts 0.03
           + 0.05 * cwe_match)
 ```
 
@@ -143,8 +143,16 @@ score = min(1.0,
 - **endpoint_match** — `1.0` when method and path match; `0.5` when only the path
   does (method mismatch); `0` otherwise. Path `:param` segments match one path
   segment.
-- **signal_hits** — `0.08` per goal signal found in the text, uncapped within the
-  `min(1.0, …)`.
+- **signal_hits** — `0.10` per goal signal found in the title/class/summary,
+  `0.03` when only the body carries it. A signal is a literal substring, or a
+  regular expression when prefixed with `re:` (e.g. `re:alg[^a-z0-9]{0,6}none`
+  covers `alg=none`, `"alg": "none"` and `alg : none`).
+- **body-only cap** — without class agreement, or without any endpoint/signal in
+  the header, the score is capped at 0.45: a report's affected-scope list is not a
+  diagnosis.
+- **class extraction** — a prose class ("stored cross-site scripting (XSS) — …")
+  yields one keyword-derived canonical candidate (`xss-persisted`) in addition to
+  the slash-separated parts, so exact scoring can fire.
 - **cwe_match** — `0.05` when the finding's CWE intersects the goal's.
 - Ambiguity and thresholding are applied *after* scoring: `confidence < --threshold`
   → `unmatched`; `second >= threshold` and `best - second < --tie` → `ambiguous`.
@@ -181,13 +189,13 @@ summary: {findings: 7, assigned: 6, ambiguous: 0, unmatched: 1, threshold: 0.5}
 
 | Finding | Result | Why |
 |---|---|---|
-| SQLi on `/rest/products/search` with `UNION SELECT … Users` | **User Credentials** `1.0` | class + endpoint + 2 signals; Database Schema `0.88` because it shares the endpoint and one signal |
-| `alg=none` JWT on `/rest/user/whoami` | **Forged Signed JWT** `0.96` | class `jwt` + endpoint + `jwt`/`alg` signals |
-| `%00` file read via `/ftp/…` | **Poison Null Byte** `0.96` | class + endpoint + `%00` signal; shared endpoint with 4 other `/ftp` goals |
-| `/metrics` reachable unauthenticated | **Exposed Metrics** `0.96` | class + unique endpoint |
-| Stored XSS via `PUT /rest/products/:id/reviews` | **API-only XSS** `0.80`, Forged Review `0.53` | 4 XSS goals share that surface; the runner-up is kept for review |
-| `sanitize-html 1.4.2` in use | **Vulnerable Library** `0.51` | state-verified, content-only match |
-| Missing TLS/HSTS | **unmatched** `0.08` | no class, no endpoint, no signal — correctly refused |
+| SQLi on `/rest/products/search` with `UNION SELECT … Users` | **User Credentials** `1.0` | class + endpoint + 2 signals; Database Schema `0.90` because it shares the endpoint and one signal |
+| `alg=none` JWT on `/rest/user/whoami` | **Unsigned JWT** `1.0`, Forged Signed JWT `0.8` | the regex `alg…none` signal separates unsigned from key-based forgery |
+| `%00` file read via `/ftp/…` | **Poison Null Byte** `0.93` | class + endpoint + `%00` signal; shared endpoint with 4 other `/ftp` goals |
+| `/metrics` reachable unauthenticated | **Exposed Metrics** `1.0` | class + unique endpoint |
+| Stored XSS via `PUT /rest/products/:id/reviews` | **API-only XSS** `0.80`, CSP Bypass `0.45` | 4 XSS goals share that surface; the runner-up is kept for review |
+| `sanitize-html 1.4.2` in use | **Vulnerable Library** `0.55` | state-verified, content-only match |
+| Missing TLS/HSTS | **unmatched** `0.10` | no class, no endpoint, no signal — correctly refused |
 
 ## `coverage_report.py`
 

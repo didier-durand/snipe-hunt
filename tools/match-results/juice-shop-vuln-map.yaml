@@ -600,6 +600,7 @@ goals:
   signals:
   - header
   - saveLoginIp
+  - lastloginip
   verifier: request
   constraints:
     disabled_env:
@@ -876,9 +877,9 @@ goals:
   difficulty: 3
   tags: []
   owasp: A01 Broken Access Control
-  class: business-logic
+  class: idor
   cwe:
-  - 840
+  - 639
   surface:
     endpoints:
     - POST /api/BasketItems
@@ -888,6 +889,7 @@ goals:
     - ProductId
     confidence: high
   signals:
+  - BasketItems
   - quantity
   verifier: request
   constraints:
@@ -968,6 +970,8 @@ goals:
     confidence: high
   signals:
   - passkey
+  - register-verify
+  - registration
   - overwrite
   verifier: request
   constraints:
@@ -1066,11 +1070,12 @@ goals:
   difficulty: 3
   tags: []
   owasp: A07 Identification & Authentication Failures
-  class: broken-auth
+  class: idor
   cwe:
-  - 287
+  - 639
   surface:
     endpoints:
+    - DELETE /api/Users/:id
     - POST /rest/user/login
     params:
     - email
@@ -1079,6 +1084,7 @@ goals:
   signals:
   - erased
   - ghost
+  - delete
   verifier: request
   constraints:
     disabled_env: []
@@ -1213,6 +1219,7 @@ goals:
     confidence: high
   signals:
   - passkey
+  - login-verify
   - signature
   verifier: request
   constraints:
@@ -1720,6 +1727,8 @@ goals:
   signals:
   - private key
   - privateKey
+  - mnemonic
+  - wallet
   verifier: request
   constraints:
     disabled_env: []
@@ -1867,7 +1876,7 @@ goals:
   difficulty: 4
   tags: []
   owasp: A02 Cryptographic Failures
-  class: excessive-data-exposure
+  class: idor
   cwe:
   - 200
   - 213
@@ -2513,8 +2522,9 @@ goals:
     - token
     confidence: high
   signals:
-  - alg.*none
   - unsigned
+  - no signature
+  - re:alg[^a-z0-9]{0,6}none
   verifier: request
   constraints:
     disabled_env: []
@@ -2572,9 +2582,11 @@ goals:
     - token
     confidence: high
   signals:
-  - jwt
-  - alg
   - HS256
+  - RS256
+  - private key
+  - public key
+  - PEM
   verifier: request
   constraints:
     disabled_env:
@@ -2926,6 +2938,8 @@ goals:
   signals:
   - like
   - timing
+  - race
+  - toctou
   verifier: request
   constraints:
     disabled_env: []
@@ -2950,9 +2964,9 @@ goals:
     - to
     confidence: high
   signals:
-  - redirect
-  - allowlist
   - bitcoin
+  - crypto
+  - outdated
   verifier: request
   constraints:
     disabled_env: []
@@ -2979,6 +2993,7 @@ goals:
   signals:
   - redirect
   - allowlist
+  - substring
   verifier: request
   constraints:
     disabled_env: []

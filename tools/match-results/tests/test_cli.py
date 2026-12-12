@@ -35,6 +35,12 @@ def test_malformed_json_exits_two(tmp_path: Path) -> None:
     assert match_findings.main(["--findings", str(bad)]) == 2
 
 
+def test_default_tie_gap_is_five_points() -> None:
+    """The default tie band matches the coverage report's band."""
+    args = match_findings.build_parser().parse_args(["--findings", "x"])
+    assert args.tie == 0.05
+
+
 def test_bad_map_exits_two(tmp_path: Path) -> None:
     """A map without goals is rejected."""
     bad_map = tmp_path / "map.yaml"

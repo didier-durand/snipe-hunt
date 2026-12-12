@@ -39,7 +39,7 @@ def test_query_string_is_stripped_before_matching() -> None:
     assert ("GET", "/rest/products/search", 1.0) in endpoints
 
 
-def test_body_endpoints_carry_half_weight() -> None:
+def test_body_endpoints_carry_reduced_weight() -> None:
     """An endpoint cited only in the long body must not outrank the finding's point."""
     finding = _finding(
         name="KeePass vault",
@@ -47,8 +47,8 @@ def test_body_endpoints_carry_half_weight() -> None:
         evidence="later scope: GET /ftp/incident-support.kdbx and POST /rest/user/login",
     )
     weights = {(m, p): w for m, p, w in match_findings.finding_endpoints(finding)}
-    assert weights[("GET", "/ftp/incident-support.kdbx")] == 0.5
-    assert weights[("POST", "/rest/user/login")] == 0.5
+    assert weights[("GET", "/ftp/incident-support.kdbx")] == 0.3
+    assert weights[("POST", "/rest/user/login")] == 0.3
 
 
 def test_traffic_bindings_are_the_strongest_source() -> None:
