@@ -8,11 +8,12 @@ findings export.
 tools/match-results/
 ├── build_map.py                # generator: manifest + curated table -> map + docs
 ├── match_findings.py           # assignment: ARTEX findings + map -> assignments
-├── docs/FINDINGS.md            # generated: all 118 goals, fully documented
 ├── docs/TOOLS.md               # this file
 ├── examples/artex-findings.json# 7 synthetic findings: matches, collision, unmappable
+├── juice-shop-vuln-map.yaml    # generated machine map (bundled, matcher input)
+├── tests/                      # pytest suite
+├── README.md                   # index + quickstart
 └── (project files live at tools/: pyproject.toml, uv.lock)
-└── README.md                   # index + quickstart
 ```
 
 ## Environment
@@ -37,9 +38,9 @@ table is hand-laid data that the formatter triples in size; it stays
 pylint-checked and behaviourally tested. Everything else, including tests, is
 formatted and type-checked.
 
-`build_map.py` writes the YAML next to itself, the human-readable map into
-`targets/juice-shop/`, and `docs/FINDINGS.md` next to this file; `JUICE_MAP_OUT=<dir>`
-moves the YAML only. Run it from anywhere; the manifest path is repo-root-relative.
+`build_map.py` writes the YAML next to itself and the goal reference to
+`targets/juice-shop/MATCHING.md`; `JUICE_MAP_OUT=<dir>` moves the YAML only. Run it
+from anywhere; the manifest path is repo-root-relative.
 
 ## `build_map.py`
 
@@ -47,13 +48,12 @@ moves the YAML only. Run it from anywhere; the manifest path is repo-root-relati
 python match-results/build_map.py   # no arguments, exit 0 or 2
 ```
 
-Outputs, always all three in one run:
+Outputs, both in one run:
 
 | Path | Content |
 |---|---|
 | `juice-shop-vuln-map.yaml` | machine map: 118 goal records |
-| `../../targets/juice-shop/juice-shop-vuln-map.md` | human tables: class · CWE · endpoints · signals, per category |
-| `tools/match-results/docs/FINDINGS.md` | full reference: one documented block per goal |
+| `../../targets/juice-shop/MATCHING.md` | full reference: one documented block per goal |
 
 **Exit codes:** `0` success; `2` curated table out of sync with the manifest (the
 error names the missing and stale keys). There is no partial-write mode: the sync

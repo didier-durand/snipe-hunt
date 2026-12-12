@@ -15,7 +15,7 @@ They can be enabled with `safetyMode: disabled` — see the run recipe in
 [`README.md`](README.md). A default container therefore exposes 100 of 118 goals.
 
 The matching-oriented view — class, CWE, observed endpoint, verifier signals — is
-generated in [`tools/match-results/docs/FINDINGS.md`](../../tools/match-results/docs/FINDINGS.md).
+generated in [`MATCHING.md`](MATCHING.md).
 
 ## Counts by category
 

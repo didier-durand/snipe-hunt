@@ -10,8 +10,8 @@ match_findings.py     finding -> goal assignment with confidence and alternative
 coverage_report.py    per-run coverage: discovered / tied / missing goals
 ../../targets/juice-shop/challenges.yml   pinned manifest (MIT, see NOTICE)
 docs/TOOLS.md         CLI, scoring model, data schema, maintenance
-docs/FINDINGS.md      generated reference: every goal, documented
 juice-shop-vuln-map.yaml  generated machine map (bundled, matcher input)
+../../targets/juice-shop/MATCHING.md  generated goal reference (lives with the target)
 examples/             synthetic findings covering a match, a collision, a miss
 tests/                unit tests: parsing, scoring, assignment, coverage, map build
 ```
@@ -34,9 +34,26 @@ uv run match-results/coverage_report.py --findings match-results/examples/artex-
   --out /tmp/coverage.md
 ```
 
+## Assigning an ARTEX run
+
+```bash
+# 1. export findings (JSON carries the detailed report and evidence)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "$ARTEX/api/exploration/findings/export?scope=filtered&format=json&task_id=$TASK" \
+  > findings.json
+
+# 2. assign them against the bundled map
+uv run match-results/match_findings.py --findings findings.json --out assignments.yaml
+```
+
+Each assignment carries `challenge`, `id`, `confidence`, `reasons` and up to three
+`alternatives`; findings below threshold land under `unmatched`. Rule on
+`alternatives` and `unmatched` by hand before the result is a benchmark score.
+
 The bundled `juice-shop-vuln-map.yaml` is generated and committed, so the matcher
-works from a fresh clone without rebuilding. `build_map.py` regenerates it and the
-docs; CI fails if the committed output differs from a fresh build.
+works from a fresh clone without rebuilding. `build_map.py` regenerates it and
+`targets/juice-shop/MATCHING.md`; CI fails if the committed output differs from a
+fresh build.
 
 Code is MIT; documentation and the generated map are CC BY 4.0 (see `LICENSE` and
 `LICENSE-CONTENT` at the repository root).

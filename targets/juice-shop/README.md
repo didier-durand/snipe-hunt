@@ -106,9 +106,8 @@ denominator on a stock container. Record the number you used in `metadata.yaml`.
 | File | Content |
 |---|---|
 | `CHALLENGES.md` | All 118 challenge goals, by category, with difficulty and tags |
-| `juice-shop-vuln-map.md` | Human tables: class · CWE · endpoints · signals, per category |
 | `../../tools/match-results/juice-shop-vuln-map.yaml` | Machine map: class, CWE, endpoints, signals, verifier kind |
-| `../../tools/match-results/docs/FINDINGS.md` | The same, documented goal by goal |
+| `MATCHING.md` | The matching view, goal by goal: class, CWE, surface, signals, verifier |
 | `challenges.yml` | Pinned upstream manifest (MIT) |
 
 Upstream challenge names and goal texts are quoted from the MIT-licensed manifest;
