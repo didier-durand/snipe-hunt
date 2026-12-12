@@ -152,7 +152,9 @@ score = min(1.0,
   diagnosis.
 - **class extraction** — a prose class ("stored cross-site scripting (XSS) — …")
   yields one keyword-derived canonical candidate (`xss-persisted`) in addition to
-  the slash-separated parts, so exact scoring can fire.
+  the slash-separated parts, so exact scoring can fire. Every class, its CWE/OWASP
+  mapping and the labels that normalize to it are documented in
+  [`artex-findings-classes.md`](../../../pen-frameworks/artex/artex-findings-classes.md).
 - **cwe_match** — `0.05` when the finding's CWE intersects the goal's.
 - Ambiguity and thresholding are applied *after* scoring: `confidence < --threshold`
   → `unmatched`; `second >= threshold` and `best - second < --tie` → `ambiguous`.

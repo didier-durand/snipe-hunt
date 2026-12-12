@@ -106,6 +106,7 @@ gates.
 | `coverage_report.py` | Per-run report: goals discovered, tied, and missing; findings outside the goal model |
 | `artex-report/artex_report.py` | Renders ARTEX-style task reports (findings, coverage gaps, LLM usage in calls/tokens/EUR) |
 | `findings-md/render_findings.py` | Turns a findings JSON export into a Markdown dossier (summary, index, evidence, reports) |
+| `build_classes.py` | Generates the findings-class reference in `pen-frameworks/artex/` |
 
 ```bash
 cd tools

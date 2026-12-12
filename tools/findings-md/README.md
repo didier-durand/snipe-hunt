@@ -27,6 +27,9 @@ report (its headings nested one level), and any related traffic evidence.
 | `--severity LIST` | keep only these comma-separated severities |
 | `--generated-at` | freeze the timestamp |
 
+Classes are explained, one section each, in
+[`pen-frameworks/artex/artex-findings-classes.md`](../../pen-frameworks/artex/artex-findings-classes.md).
+
 **The renderer does not redact.** Evidence and reports can contain credentials,
 tokens or customer data; treat the output as sensitive and sanitize before sharing.
 
