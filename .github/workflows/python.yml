@@ -22,7 +22,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - run: uv sync --frozen
       - name: lint
-        run: uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py match-results/tests/*.py artex-report/artex_report.py artex-report/tests/test_artex_report.py findings-md/render_findings.py findings-md/tests/test_render_findings.py ci_summary.py tests/test_ci_summary.py
+        run: uv run pylint match-results/build_map.py match-results/match_findings.py match-results/coverage_report.py match-results/build_classes.py match-results/tests/*.py artex-report/artex_report.py artex-report/tests/test_artex_report.py findings-md/render_findings.py findings-md/tests/test_render_findings.py ci_summary.py tests/test_ci_summary.py
       - name: type check
         run: uv run mypy match-results artex-report findings-md ci_summary.py tests
       - name: formatting
@@ -35,4 +35,5 @@ jobs:
       - name: generated map is up to date
         run: |
           uv run match-results/build_map.py
+          uv run match-results/build_classes.py
           git diff --exit-code
