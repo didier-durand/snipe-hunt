@@ -1,4 +1,4 @@
-# ARTEX vs Strix — what is shared, what differs, and how they fit together
+# ⚖️ ARTEX vs Strix — what is shared, what differs, and how they fit together
 
 > **Pinned to:** ARTEX **v0.7.1** (BaaRai line, `6479ed70`) and Strix **v1.8.1**
 > (`0ac7e0e`). “Strix” below means the open-source CLI unless Strix Cloud is
@@ -11,7 +11,7 @@
 > runtimes and data models. Where a capability exists in both but behaves
 > differently, it is listed under differences, not under parity.
 
-## 1. Positioning in one table
+## 1. 🎯 Positioning in one table
 
 | Question | ARTEX | Strix |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 | **Best fit** | Scoped, auditable black-box/grey-box engagements | Developer-first white-box reviews and CI/PR security testing |
 | **Licence** | AGPL-3.0 | Apache-2.0 |
 
-## 2. Where they are functionally identical
+## 2. 🤝 Where they are functionally identical
 
 These are the capabilities a user can expect from both, even though the
 implementation is unrelated.
@@ -53,7 +53,7 @@ What is genuinely common is the **shape of the loop**: observe, decide, execute
 with real tools, record evidence, repeat until a stopping condition. Both also
 treat the model as replaceable and the sandbox as mandatory.
 
-## 3. Where they differ
+## 3. 🔀 Where they differ
 
 ### 3.1 Runtime and deployment
 
@@ -84,7 +84,7 @@ The practical consequence: ARTEX constrains *who may do what* and records the
 constraint in the graph; Strix constrains *where code runs* and lets the model
 shape the team.
 
-### 3.3 Scope, safety and audit
+### 3.3 🛡️ Scope, safety and audit
 
 | Dimension | ARTEX | Strix |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ This is the largest architectural gap. ARTEX treats **network scope as a
 first-class, enforced object**; Strix treats the **container as the isolation
 boundary** and keeps scope mostly in the prompt and target list.
 
-### 3.4 Evidence and reporting
+### 3.4 🧾 Evidence and reporting
 
 | Dimension | ARTEX | Strix |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ wants to embed a framework in a proprietary product or offer it as a network
 service. It is a legal consideration, not a technical ranking; consult counsel
 for the specific use.
 
-## 4. Strengths and weaknesses
+## 4. 💪 Strengths and weaknesses
 
 The weaknesses below are **trade-offs of the design**, not claims that the tool
 is defective.
@@ -169,7 +169,7 @@ is defective.
 | **Broad provider and tool coverage**: LiteLLM routes, Kali-style toolbelt, Caido, MCP, skills. | No persistent asset graph, no formal evidence store and no dedicated retest agent in the open-source CLI; the multi-user control plane and retest workflows are Strix Cloud, not the CLI. |
 | **Apache-2.0**: easier to embed, modify and redistribute in commercial contexts. | The open-source CLI is not the managed platform; cloud-only capabilities (autofix, PR review, dashboards) are separate. |
 
-## 5. How they complement each other
+## 5. 🧩 How they complement each other
 
 They are not interchangeable, and that is their main advantage. A practical
 division of labour follows the software lifecycle.
@@ -251,7 +251,7 @@ scoring layer should keep *discovered* and *verified/solved* separate.
 | “Run unattended in CI” | Strix | Headless mode, exit codes, SARIF |
 | “Run a multi-user, self-hosted pentest platform” | ARTEX | Panel, auth, PostgreSQL, task/asset model |
 
-## 6. Benchmarking them without fooling yourself
+## 6. 🧪 Benchmarking them without fooling yourself
 
 A head-to-head score is only meaningful when the task and the controls match.
 For this repository’s goal-map approach:
@@ -273,7 +273,7 @@ For this repository’s goal-map approach:
    review and one optimised for scoped runtime evidence will trade places
    depending on the target and the mode.
 
-## 7. Bottom line
+## 7. 🏁 Bottom line
 
 - **Shared:** the autonomous loop, real tools, sandboxing, HTTP capture,
   structured findings, coverage, skills, MCP and provider-agnostic models.
