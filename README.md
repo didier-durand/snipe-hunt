@@ -1,9 +1,9 @@
 # snipe-hunt
 
-> Benchmarks of autonomous pentesting frameworks against intentionally vulnerable
-> targets — published **as is**.
+> ⚠️ Benchmarks of autonomous pentesting frameworks against intentionally
+> vulnerable targets — published **as is**.
 
-> A snipe hunt is a type of practical joke or fool's errand, in existence in North
+> 😏 A snipe hunt is a type of practical joke or fool's errand, in existence in North
 > America as early as the 1840s, in which an unsuspecting newcomer is duped into
 > trying to catch an elusive animal called a snipe. Although the snipe is a real
 > bird, a snipe hunt is a quest for a nonexistent creature whose description varies.
