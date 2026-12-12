@@ -475,6 +475,24 @@ Compiled 2026-12-11 from `juice-shop/juice-shop@9fdb1f8` (v20.5.0): the challeng
 manifest, the Express route table (`server.ts`), the verifiers in `routes/verify.ts`
 and the per-challenge route handlers.
 
+## Assignment recipe
+
+```bash
+# 1. export findings from ARTEX (JSON has the detailed report + evidence)
+curl -s -H "Authorization: Bearer $TOKEN" \\
+  "$ARTEX/api/exploration/findings/export?scope=filtered&format=json&task_id=$TASK" \\
+  > findings.json
+
+# 2. assign them against this map (the bundled map is the default)
+uv run tools/match-results/match_findings.py \\
+  --findings findings.json --out assignments.yaml
+```
+
+Each assignment carries `challenge`, `id`, `confidence`, `reasons` and up to three
+`alternatives`; findings with no candidate above threshold are listed under
+`unmatched`. Rule on `alternatives` and `unmatched` by hand before the result is
+used as a benchmark score.
+
 ## How matching works
 
 1. **Class first.** Every finding is reduced to one normalized class
@@ -514,25 +532,7 @@ The full table follows. Machine-readable twin:
 
 """
 
-MD_OUTRO = """## Assignment recipe
-
-```bash
-# 1. export findings from ARTEX (JSON has the detailed report + evidence)
-curl -s -H "Authorization: Bearer $TOKEN" \
-  "$ARTEX/api/exploration/findings/export?scope=filtered&format=json&task_id=$TASK" \
-  > findings.json
-
-# 2. assign them against this map
-uv run tools/match-results/match_findings.py \
-  --findings findings.json --map juice-shop-vuln-map.yaml --out assignments.yaml
-```
-
-Each assignment carries `challenge`, `id`, `confidence`, `reasons` and up to three
-`alternatives`; findings with no candidate above threshold are listed under
-`unmatched`. Rule on `alternatives` and `unmatched` by hand before the result is
-used as a benchmark score.
-
-## Sources
+MD_OUTRO = """## Sources
 
 - `data/static/challenges.yml`, `server.ts`, `routes/verify.ts`,
   `routes/*.ts` — `juice-shop/juice-shop@9fdb1f8` (challenge list, routes, verifiers).
