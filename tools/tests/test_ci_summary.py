@@ -69,27 +69,31 @@ def test_counts_passed_failed_and_skipped(tmp_path: Path) -> None:
     cases = ci_summary.load_junit(junit)
     assert [case.status for case in cases] == ["passed", "failed", "skipped"]
     text = ci_summary.render(cases, COVERAGE, 95)
-    assert text.startswith("## Python tests")
-    assert "**1 passed**, **1 failed**, **1 skipped**" in text
-    assert text.splitlines()[2].startswith("❌")
+    assert text.startswith("# 🧪 Python tests & coverage")
+    assert "**Verdict:** 🔴 **FAIL** — 3 tests in 0.30s" in text
+    assert "| ✅ Passed | 1 |" in text
+    assert "| ❌ Failed | 1 |" in text
+    assert "| ⏭ Skipped | 1 |" in text
 
 
 def test_groups_cases_by_suite(tmp_path: Path) -> None:
     """The per-suite table aggregates by classname."""
     junit, _ = _write(tmp_path)
     text = ci_summary.render(ci_summary.load_junit(junit), COVERAGE, 95)
-    assert "| `match-results.tests.test_a` | 2 | 1 | 0 |" in text
-    assert "| `match-results.tests.test_b` | 1 | 0 | 1 |" in text
+    assert "| `match-results.tests.test_a` | 1 | 1 | 0 | 2 | 🔴 |" in text
+    assert "| `match-results.tests.test_b` | 0 | 0 | 1 | 1 | 🟢 |" in text
+    assert "### ❌ Failed tests" in text
+    assert "| `match-results.tests.test_a` | `test_bad` |" in text
 
 
 def test_coverage_table_and_floor(tmp_path: Path) -> None:
     """Per-file coverage, totals and the configured floor appear in the summary."""
     junit, _ = _write(tmp_path)
     text = ci_summary.render(ci_summary.load_junit(junit), COVERAGE, 95.0)
-    assert "**96.00%** lines (floor 95%)" in text
-    assert "**90.00%** branches" in text
-    assert "| `match-results/b.py` | 46/50 | 5/6 | 92.00% |" in text
-    assert "| **Total** | 96/100 | 9/10 | **96.00%** |" in text
+    assert "**96.00%** lines · **90.00%** branches — 🟢 floor 95%" in text
+    assert "| `match-results/b.py` | 46/50 | 5/6 | 0 | 92.00% | 🔴 |" in text
+    assert "| **Total** | 96/100 | 9/10 | 0 | **96.00%** | 🟢 |" in text
+    assert "### By area" in text and "### By file" in text
 
 
 def test_reads_floor_from_pyproject(tmp_path: Path) -> None:
@@ -122,7 +126,7 @@ def test_appends_to_step_summary(tmp_path: Path) -> None:
     )
     text = out.read_text(encoding="utf-8")
     assert text.startswith("existing\n")
-    assert "## Coverage" in text
+    assert "## 📊 Coverage" in text
 
 
 def test_missing_inputs_fail_loudly(tmp_path: Path) -> None:
@@ -138,3 +142,20 @@ def test_rejects_a_coverage_file_without_totals(tmp_path: Path) -> None:
     bad.write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError):
         ci_summary.load_coverage(bad)
+
+
+def test_bar_and_icon() -> None:
+    """The progress bar and traffic light reflect the percentage and floor."""
+    assert ci_summary.progress_bar(0) == "░" * 14
+    assert ci_summary.progress_bar(100) == "█" * 14
+    assert ci_summary.coverage_icon(96, 95) == "🟢"
+    assert ci_summary.coverage_icon(80, 95) == "🔴"  # below the floor
+    assert ci_summary.coverage_icon(80, None) == "🟡"
+    assert ci_summary.coverage_icon(40, None) == "🔴"
+    assert ci_summary.coverage_icon(None, 95) == "⚪"
+
+
+def test_area_grouping() -> None:
+    """Coverage areas are the first path segment."""
+    assert ci_summary.area_of("match-results/a.py") == "match-results"
+    assert ci_summary.area_of("ci_summary.py") == "(root)"

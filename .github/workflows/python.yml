@@ -39,8 +39,17 @@ jobs:
             tools/coverage.json
           if-no-files-found: warn
       - name: job summary
-        if: always() && hashFiles('tools/junit.xml') != '' && hashFiles('tools/coverage.json') != ''
-        run: uv run python ci_summary.py --junit junit.xml --coverage coverage.json --out "$GITHUB_STEP_SUMMARY"
+        if: always()
+        run: |
+          if [ -f junit.xml ] && [ -f coverage.json ]; then
+            uv run python ci_summary.py --junit junit.xml --coverage coverage.json --out "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo '# 🧪 Python tests & coverage'
+              echo
+              echo '⚠️ No test reports: an earlier step failed before pytest wrote junit.xml/coverage.json.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: generated map is up to date
         run: |
           uv run match-results/build_map.py
