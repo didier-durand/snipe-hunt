@@ -104,9 +104,9 @@ gates.
 | `build_map.py` | Builds the versioned goal map and generated docs from a pinned upstream manifest |
 | `match_findings.py` | Assigns each framework finding to a goal, with confidence, reasons and alternatives |
 | `coverage_report.py` | Per-run report: goals discovered, tied, and missing; findings outside the goal model |
-| `artex-report/artex_report.py` | Renders ARTEX-style task reports (findings, coverage gaps, LLM usage in calls/tokens/EUR) |
-| `findings-md/render_findings.py` | Turns a findings JSON export into a Markdown dossier (summary, index, evidence, reports) |
-| `build_classes.py` | Generates the findings-class reference in `pen-frameworks/artex/` |
+| `artex/report/artex_report.py` | Renders ARTEX-style task reports (findings, coverage gaps, LLM usage in calls/tokens/EUR) |
+| `artex/findings-md/render_findings.py` | Turns a findings JSON export into a Markdown dossier (summary, index, evidence, reports) |
+| `build_classes.py` | Generates the findings-class reference in `tools/artex/docs/` |
 
 ```bash
 cd tools

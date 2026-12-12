@@ -6,9 +6,9 @@ metadata, evidence, detailed report and traffic bindings.
 
 ```bash
 cd tools
-uv run findings-md/render_findings.py --input /path/to/findings.json --out dossier.md
-uv run findings-md/render_findings.py --input findings.json --split findings/
-uv run findings-md/render_findings.py --input findings.json --severity critical,high
+uv run artex/findings-md/render_findings.py --input /path/to/findings.json --out dossier.md
+uv run artex/findings-md/render_findings.py --input findings.json --split findings/
+uv run artex/findings-md/render_findings.py --input findings.json --severity critical,high
 ```
 
 Input may be a bare JSON list, or an object wrapping it under `findings`/`data`.
@@ -28,7 +28,7 @@ report (its headings nested one level), and any related traffic evidence.
 | `--generated-at` | freeze the timestamp |
 
 Classes are explained, one section each, in
-[`pen-frameworks/artex/artex-findings-classes.md`](../../pen-frameworks/artex/artex-findings-classes.md).
+[`artex-findings-classes.md`](../docs/artex-findings-classes.md).
 
 **The renderer does not redact.** Evidence and reports can contain credentials,
 tokens or customer data; treat the output as sensitive and sanitize before sharing.
