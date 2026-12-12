@@ -21,12 +21,12 @@ than an empty section — deliberate, so a clean run reads as a claim, not an om
 cd tools
 uv venv --python 3.12 .venv && uv sync          # shared project for every tool here
 
-uv run artex-report/artex_report.py --input artex-report/examples/task-demo.yaml \
-  --out artex-report/examples/task-demo.report.md
-uv run artex-report/artex_report.py --input artex-report/examples/task-demo.yaml   # stdout
-uv run artex-report/artex_report.py --input findings.json --mode summary --out summary.md
-uv run artex-report/artex_report.py --input findings.json --mode single --out-dir findings/
-uv run artex-report/artex_report.py --input findings.json --split    # report + per-finding files
+uv run artex/report/artex_report.py --input artex/report/examples/task-demo.yaml \
+  --out artex/report/examples/task-demo.report.md
+uv run artex/report/artex_report.py --input artex/report/examples/task-demo.yaml   # stdout
+uv run artex/report/artex_report.py --input findings.json --mode summary --out summary.md
+uv run artex/report/artex_report.py --input findings.json --mode single --out-dir findings/
+uv run artex/report/artex_report.py --input findings.json --split    # report + per-finding files
 ```
 
 | Flag | Meaning |
@@ -96,10 +96,10 @@ warn-but-write rule ARTEX applies to `update_finding_report`.
 
 ```bash
 cd tools
-uv run pylint artex-report/artex_report.py artex-report/tests/test_artex_report.py
-uv run mypy artex-report
+uv run pylint artex/report/artex_report.py artex/report/tests/test_artex_report.py
+uv run mypy artex/report
 uv run ruff format --check .
-uv run pytest -q        # includes artex-report/tests, counted in the 95% floor
+uv run pytest -q        # includes artex/report/tests, counted in the 95% floor
 ```
 
 The renderer is covered by unit tests: sorting (including the year-1 edge case that

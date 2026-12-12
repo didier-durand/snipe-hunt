@@ -1,10 +1,10 @@
-"""Generate the findings-class reference at pen-frameworks/artex/artex-findings-classes.md.
+"""Generate the findings-class reference at tools/artex/docs/artex-findings-classes.md.
 
 Classes are the matcher's normalized vocabulary: map goals carry one, and free-text
 `vulnclass` values are normalized into one. The document lists every class with its
 definition, CWE/OWASP mapping, goals and the labels that map to it. Each class is an
 H3 whose heading is exactly the class slug, so any document can deep-link with
-`pen-frameworks/artex/artex-findings-classes.md#<class>`.
+`tools/artex/docs/artex-findings-classes.md#<class>`.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_map  # noqa: E402
 import match_findings as matcher  # noqa: E402
 
-OUT = Path(__file__).resolve().parents[2] / "pen-frameworks" / "artex" / "artex-findings-classes.md"
+OUT = Path(__file__).resolve().parents[2] / "tools" / "artex" / "docs" / "artex-findings-classes.md"
 
 DEFINITIONS: dict[str, str] = {
     "arbitrary-file-write": "Writing files outside the intended directory (zip slip, traversal on write).",
@@ -116,11 +116,14 @@ def render(inventory: dict[str, ClassRecord]) -> str:
         "the single place where each class is defined.",
         "",
         "**Each class is an H3 whose heading is the class slug**, so any document in the",
-        "repository can deep-link to it:",
+        "repository can deep-link to it. From a document in this directory:",
         "",
         "```markdown",
-        "[sql-injection](pen-frameworks/artex/artex-findings-classes.md#sql-injection)",
+        "[sql-injection](artex-findings-classes.md#sql-injection)",
         "```",
+        "",
+        "From elsewhere, prefix the relative path (for example `../../tools/artex/docs/",
+        "artex-findings-classes.md#sql-injection` from `targets/juice-shop/`).",
         "",
         "A class with **no goals** is still part of the vocabulary (it can be assigned by",
         "a synonym or keyword) but no Juice Shop challenge currently models it; findings",

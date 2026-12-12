@@ -8,11 +8,14 @@ The matcher normalizes those labels into the vocabulary below, and this page is
 the single place where each class is defined.
 
 **Each class is an H3 whose heading is the class slug**, so any document in the
-repository can deep-link to it:
+repository can deep-link to it. From a document in this directory:
 
 ```markdown
-[sql-injection](pen-frameworks/artex/artex-findings-classes.md#sql-injection)
+[sql-injection](artex-findings-classes.md#sql-injection)
 ```
+
+From elsewhere, prefix the relative path (for example `../../tools/artex/docs/
+artex-findings-classes.md#sql-injection` from `targets/juice-shop/`).
 
 A class with **no goals** is still part of the vocabulary (it can be assigned by
 a synonym or keyword) but no Juice Shop challenge currently models it; findings
