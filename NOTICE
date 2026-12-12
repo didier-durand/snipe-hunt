@@ -16,3 +16,9 @@ ARTEX finding format
   The matcher reads the JSON and Markdown export formats of ARTEX
   (https://github.com/BaaRai/ARTEX, AGPL-3.0). No ARTEX code is vendored or
   linked; only its documented export shape is consumed.
+
+Wikipedia quotation
+  The snipe-hunt definition quoted at the top of README.md is from Wikipedia's
+  "Snipe hunt" article (https://en.wikipedia.org/wiki/Snipe_hunt), licensed
+  CC BY-SA 4.0. It is reproduced verbatim with attribution; the repository's own
+  content remains CC BY 4.0 as stated in LICENSE-CONTENT.

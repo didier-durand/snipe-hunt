@@ -1,3 +1,13 @@
+> A snipe hunt is a type of practical joke or fool's errand, in existence in North
+> America as early as the 1840s, in which an unsuspecting newcomer is duped into
+> trying to catch an elusive animal called a snipe. Although the snipe is a real
+> bird, a snipe hunt is a quest for a nonexistent creature whose description varies.
+>
+> — Wikipedia, [Snipe hunt](https://en.wikipedia.org/wiki/Snipe_hunt), CC BY-SA 4.0
+>
+> Same energy, better hardware: the frameworks hunt, the targets are fake, and the
+> scoreboard is the only thing that saw the bird.
+
 # snipe-hunt
 
 > Benchmarks of autonomous pentesting frameworks against intentionally vulnerable
@@ -9,8 +19,7 @@ versions of both, the goal map used to score the run, the framework's own findin
 export, and the per-goal scorecard derived from it. Runs are kept side by side so
 results can be compared across frameworks and over time.
 
-A "snipe hunt" is the classic prank of sending someone after an animal that does not
-exist. That is the idea: the frameworks are hunting, the targets are fake, and the
+The name is the metaphor: the frameworks are hunting, the targets are fake, and the
 interesting part is what they claim to have found.
 
 ## Results are published as is
