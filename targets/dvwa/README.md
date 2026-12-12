@@ -11,7 +11,7 @@ graded by *security level* instead of a scoreboard.
 | **Owner** | Community project in `digininja/DVWA` — **not an OWASP project**, despite the frequent assumption |
 | **Licence** | GPL-3.0 (`COPYING.txt`) |
 | **Code** | <https://github.com/digininja/DVWA> |
-| **Pinned version** | release **2.5** (2025-01-29), commit `5c41a21` (2026-12-11) |
+| **Pinned version** | release **2.5** (2025-01-29), commit [`5c41a21`](https://github.com/digininja/DVWA/tree/5c41a21) (2026-12-11) |
 | **Container** | `compose.yml` in the release; image `ghcr.io/digininja/dvwa:latest`, rebuilt on every `master` commit — **pin the digest** for a reproducible run |
 | **Goals** | **20 modules × 4 levels = 80 level-goals** — full catalogue in [`CHALLENGES.md`](CHALLENGES.md) |
 
