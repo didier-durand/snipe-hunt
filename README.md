@@ -1,9 +1,22 @@
-<h1 align="center">🚧 WORK IN PROGRESS 🚧</h1>
+<h1 align="center">🚧 WORK IN PROGRESS — NOT PRODUCTION-READY 🚧</h1>
 
-<p align="center">
-  <b>The format, the tooling and the first target profiles exist — no benchmark runs are published yet.</b><br>
-  Expect layout, field names and results to change while the harness is being built.
-</p>
+> [!WARNING]
+> **1. This repository is a work in progress.** The format, the tooling and the first target
+> profiles exist, but **no benchmark runs are published yet**. Layout, field names and results
+> will change while the harness is being built. Nothing here carries a stability promise.
+>
+> **2. It is being built by a team of AI agents.** Every artifact — code and docs included — is
+> written by multiple [Pi](https://pi.dev) agents running on the repository owner's **MacBook**,
+> orchestrated by **[pi-fleet-kit](https://github.com/didier-durand/pi-fleet-kit)** — a fleet of
+> isolated, parallel, observable coding agents in Docker containers. The architecture is described
+> in the Substack article
+> [*I Run a Fleet of AI Coding Agents From My Laptop. Here's the Architecture.*](https://didierdurand.substack.com/p/i-run-a-fleet-of-ai-coding-agents)
+> — fork the repo, it is lived-in, not a demo.
+>
+> **3. Not on PyPI yet.** `snipe-hunt` will be published to
+> [PyPI](https://pypi.org/project/snipe-hunt/) **only once the harness is complete and fully
+> tested**. Until then, install it from this repository (see *Tooling*) and expect breaking
+> changes between commits.
 
 # snipe-hunt
 
