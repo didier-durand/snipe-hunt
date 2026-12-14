@@ -99,13 +99,90 @@ migrations are not edited.
 | **Worker** (`agent/worker.go`) | Claims exactly one intent, runs real tools through the guard and recording proxy, writes assets/facts/findings back, stops | Generate new directions or continue exploring on its own |
 | **Main agent** (`agent/mainagent.go`) | Human-facing chat inside a task; observes with read tools, injects hints or high-priority intents, steers running work | Run the autonomous planning loop |
 | **Retester** (`agent/retester.go`) | Re-runs one finding with its original conditions; records `reproduced`, `fixed` or `inconclusive` with a negative control | Re-scan the target or create new findings |
+| **Auto** (chat; prompt-only) | Platform operations from chat: manages tasks (create/view/pause/hint) and assets, and creates or edits skills, custom tools and MCP servers | Join the pentest loop; it gets no `Skill` meta-tool and no MCP execution tools — it dispatches with `spawn_task` and edits skills/MCP through platform tools |
+| **Pentest** (chat; prompt-only) | One chat-driven agent that walks the whole chain alone — recon → attack surface → exploitation → verification → wrap-up — doing its own planning, execution and adversarial verification | Fan out to workers, or share the goals/planner graph of a task |
+| **Reporter** (custom; boot-seeded) | Writes the detailed per-finding report when `report_finding` fires: reads the evidence and the worker traces, writes Markdown back to the finding | Pentest, exploit or create findings — it binds seven report/evidence/query tools and nothing else |
 
-The tool catalog (`agent/toolcatalog.go`) binds different tool sets to each role:
-the goals role gets only the goal/constraint writers, the planner gets
-graph/authoring tools, workers get graph tools plus the execution toolbelt, and
-the orchestration agents do not receive a shell. A database-backed resolver can
-override descriptions, schemas and bindings per agent, which is why the effective
-tool set is an operator-visible setting rather than a hard-coded list.
+**Eight agents exist on a fresh install, and four of them are roles in the task
+graph.** `builtinAgents` in `db/db.go` seeds six rows, all enabled and flagged
+`builtin=true`: `goals`, `planner`, `mainagent`, `worker`, `auto` and `pentest`
+(default prompt bodies from `BuiltinPromptSeeds()` in
+`agent/promptcatalog.go`). Two more come from boot migrations rather than the seed
+list — both `builtin=false`, both guarded by a one-time settings flag so a later
+delete is never resurrected, and both meant to stay editable:
+
+- `retester` — `seedFindingRetester` (`server/finding_retests.go`, flag
+  `finding_retester_seed_v1`, called from `server/server.go`) with its own
+  versioned prompt;
+- `reporter` — `seedReporterAgent` (`server/orchestration.go`, flag
+  `reporter_agent_seed_v1`), a custom agent that binds seven report/evidence tools
+  and carries a trigger on `report_finding`, run in `parallel` mode with merge
+  `none` and a cap of 5 concurrent report sessions.
+
+`auto` and `pentest` are the odd ones out architecturally: no `agent/auto.go` or
+`agent/pentest.go` — just a prompt template plus tool bindings — and `assembly.go`
+keys its per-agent exclusions on `agentKey` (`agentKey != "auto"` gates the
+skill/MCP block), which is how the
+platform assistant ends up with no `Skill` meta-tool and no MCP execution tools.
+`docs/ARCHITECTURE.md` lists five roles and omits both chat agents.
+
+### How an agent is assembled
+
+**Nothing about an agent is one hard-coded "role".** An agent is a database row
+whose behavior is composed from four independently editable layers; code supplies
+defaults keyed on `agent.key`, and the `role` column is only a check-constrained
+label (`goals`, `main`, `planner`, `worker`, `assistant`).
+
+| Layer | Where it lives | Code default | Editable per agent |
+| --- | --- | --- | --- |
+| **Row** | `agents` | six `builtinAgents` rows, two boot migrations | `enabled`, `llm_profile_id`, `max_turns`, `run_seconds` (1,200), `web_search`, `interactive_shell`, wrap-up prompts, trigger policy |
+| **Prompt** | `agent_prompts`, versioned, `current_prompt_id` | `BuiltinPromptSeeds()` (`agent/promptcatalog.go`) | yes — each edit appends a version |
+| **Prompt variables** | `agent_prompt_vars` plus the global `{{.Now}}` | per-agent structs (`agent/prompt.go`) | the catalog is the whitelist a template must satisfy |
+| **Tools** | `tools` — per-agent bindings, description/schema overrides | `builtinToolsByAgent()` (`agent/toolcatalog.go`) | yes, by checkbox |
+| **Skills and MCP** | `agent_skill_visibility`, `agent_visibility` | `api-recon` → `pentest`, `worker` | yes, per agent |
+
+**Prompt precedence is DB → code default → raw default.** `seedPrompts` writes
+each built-in body as `agent_prompts` version 1 *only when empty*, so the database
+is authoritative and operator edits survive restarts; `renderSystem` falls back
+twice, so a broken template never half-renders an agent. Templates are Go
+`text/template` with `missingkey=error`, rendered against the per-agent variable
+structs (`PlannerVars{Goal, Scope, AssetSummary, DataDir, Now}`,
+`WorkerVars{ProxyAddr, WorkerName, DataDir, Now}`, …) plus a `{{.Now}}` recomputed
+every round; save-time validation rejects variables outside the catalog, and the
+code-owned tail appended after render (traffic and artifact rules) cannot be
+edited away through the DB body. Upgrades are migrations too: one-time
+`reseed*Prompt` functions append a **new default version** for `goals`,
+`mainagent`, `auto`, `planner` and `worker` rather than overwriting an operator's
+edited text.
+
+**Tools resolve in three layers.** Code gives each key a base set
+(`PlannerTools()`, `WorkerTools()`, `MainAgentTools()`, and the small domain sets
+for `goals`, `auto` and `pentest`). The SDK's general tools
+(Bash/Read/Write/Edit/LS/Glob/Grep) go only to execution agents — planner via
+`defaultTools(workDir)`, worker via `defaultToolsExcept("MultiEdit", "Glob",
+"Grep")` plus host tools, chat execution agents via `chatBaseTools` — and never to
+`auto` or `mainagent`, which have no shell, file or HTTP tools by construction.
+The `tools` table then has the final say through `ToolResolve`: tools bound to no
+agent or globally disabled are dropped, descriptions and schemas are overridden,
+and default inputs are injected; `goal_met` deliberately ships bound to no agent.
+Finally `AugmentTools` appends the agent's visible skills (packed into one `Skill`
+meta-tool) and MCP servers (`mcp__server__tool`, schemas deferred). A tail of
+one-time rebinding migrations keeps existing databases aligned without touching
+operator edits. How a skill actually reaches the model — index, invocation,
+visibility defaults — is §6 *Skills*; the approval layer every one of these tool
+calls passes through is §7.
+
+**Guard mode and runtime knobs are per agent as well.** The planner and the main
+agent run under `guard.NewTargetOnly` (target gate only); workers and execution
+chat agents get the full interceptor guard. `interactive_shell` is default-on for
+planner and worker through a one-time migration and excluded in code for `auto`
+and `mainagent`; `run_seconds` defaults to 1,200; and `agent_triggers`
+(scheduled/finding/goal) is what lets `reporter` fire on `report_finding`.
+
+**Custom agents use the same machinery.** `POST /api/agents` → `CreateAgent`
+inserts a `builtin=false`, `role=assistant` row carrying `DefaultAssistantPrompt`;
+the operator then binds tools, skills and MCP. `reporter` is exactly that,
+preconfigured.
 
 ## 5. Execution model
 
@@ -179,6 +256,79 @@ katana, ffuf, dalfox, sqlmap, ripgrep, Git, jq, Python, Node and Playwright), wi
 bundled wordlists and Nuclei templates. `nmap` is replaced by a SOCKS5 shim that
 makes the egress proxy decide every connection; stock nmap would see only
 `filtered` because the worker has no default route.
+
+### Skills
+
+**Skills are a separate plane from tools: they carry methodology, they load on
+demand, and they are bound per agent.** They ship as files rather than being
+embedded in the binary — `Dockerfile` copies `skills/` to `/app/skills/`, and
+Norma's `skill.LoadDir` parses each subdirectory at runtime through
+`loadSkillsConfined`, which refuses to follow a symlink whose real target leaves
+the skills tree, or leaves a skill's own subdirectory for its `SKILL.md`, before
+anything is read. The format is the agentskills.io one: `SKILL.md` with YAML
+frontmatter (`name`, `description`, optionally `mcps`) and a Markdown body of
+phases and gates. The directory name, not the frontmatter `name`, is the identity
+the visibility binding uses.
+
+| Stage | Mechanism | Code |
+| --- | --- | --- |
+| **Index** | Names-only block in the agent's system prompt, capped at 1,200 bytes, with "+N more, all listed in the Skill tool" | `agent/deferred.go` (`SkillIndexBlock`, `skillIndexMax`) |
+| **Invocation** | The `Skill` meta-tool (`Skill {"name": "<skill>"}`) injects the body; the prompt states that where the skill and the agent's own plan disagree, **the skill wins** | `agent/deferred.go` |
+| **Resume** | `seedUnlockFromHistory` replays earlier `Skill()` calls so tools a skill revealed stay callable after a session reload | `agent/deferred.go` |
+| **Visibility** | `agent_skill_visibility` binds skill → agent; `assembly.go` rebuilds the registry from the binding and gives `auto` no `Skill` meta-tool at all | `db/config.go`, `server/assembly.go` |
+
+**The index is names-only because descriptions do not get read.** The code
+comment records the evidence: with 36 skills assigned, one agent called `Skill`
+zero times across 485 trace records while the listing sat unread in a tool
+description, and a system prompt is what every turn looks at. The 1,200-byte cap
+exists so an agent with a hundred skills cannot push its own instructions out of
+the prompt.
+
+**Visibility defaults matter more than the file set.** The v0.7.1 seed is a
+single entry — `api-recon` → `pentest`, `worker` — so every other shipped skill
+is on disk and **invisible** until an operator enables it per agent. `mcps:`
+adds a second gate: a server named by a visible skill is deferred and locked
+until that skill is invoked; at v0.7.1 `rea` is the only skill that declares one
+(`scopesentry` gains `mcps: scopesentry` after the release). Enabling a skill is
+a persistent change, so turbo mode does not bypass it (§7).
+
+**What ships at v0.7.1 — 12 skills, 31 files:**
+
+| Group | Skills | What the run gets |
+| --- | --- | --- |
+| Recon and mapping | `api-recon`, `bbot-recon` | Endpoint and route harvesting with bundled scripts and a wordlist; breadth-first subdomain/URL/IP recon under program-policy gates |
+| API offense | `api-security` | Authz, JWT/OAuth, GraphQL and business-logic playbook applied to the mapped surface |
+| Source and supply chain | `codeaudit`, `third-party-code-review` | Attacker-first input→sink audit; the approval gate and pre-audit for downloaded code |
+| Exploitation | `php2shell` | LFI→RCE through `session.upload_progress` (CVE-2026-109618/109619), lab-first and policy-gated |
+| Binary and package RE | `ghidra`, `rea` | Decompilation through the sidecar; package and binary analysis through the host MCP server |
+| Defense telemetry | `edr-bypass-re` | What an EDR or AV actually monitors, and which countermeasure classes defeat which telemetry |
+| Patch analysis | `patch-diff` | N-day recovery from a vendor fix, proven by a PoC that fails only on the unpatched build |
+| Browser and platform | `playwright-cli`, `scopesentry` | Snapshot-driven browser automation with its reference set; ScopeSentry operations over MCP |
+
+**The set moves between releases.** v0.7.1 carries `php2shell`; by commit
+`d3456d2` (2026-12-12) it is removed, `finding-evidence`, `gsc-sast` and
+`nuclei-scan` are added, and `playwright-cli` and `scopesentry` are rewritten —
+14 skills, with the evidence contract moved out of the prompt and into a skill.
+A scorecard has to name the set it ran. (A verbatim, SHA-256-manifested copy of
+the `d3456d2` set is extracted at `/workspace/artex-skills/` on this machine,
+outside this repo.)
+
+**Authoring, integrity and observability.** `POST /api/skills` (`fsCreateSkill`)
+and `PUT /api/skills/{name}/meta` generate a spec-compliant `SKILL.md` and then
+re-parse it, rejecting anything that "does not round-trip through the skill
+parser"; the platform tools that create or edit skills write the same format,
+and `fsUploadSkill` takes a directory archive. `GET /api/skills/missing` reports
+names agents invoked that are not installed — a direct signal that a prompt or
+document promised a capability the install lacks — and
+`GET /api/skills/{name}/usage` shows recent invocations.
+`server/shipped_skills_test.go` parses the whole shipped directory with the real
+parser and requires a non-empty description, because a broken YAML scalar
+silently empties the metadata and the skill stops being discoverable.
+
+**Most of the set is instructions for this platform, not portable playbooks.**
+The sidecar, the MCP servers, the graph tools (`record_fact`, `report_finding`,
+`insert_assets`) and the image's CLIs are named by name, so a skill is knowledge
+about how ARTEX works, not a transferable methodology.
 
 ### Web UI testing
 
@@ -350,7 +500,13 @@ headless agent alone.
   same commit can differ both in what they could test and in what they could prove;
   record the effective tool set and the capture state in `metadata.yaml` before
   comparing scorecards.
-- Results depend heavily on the chosen model chain, prompts and skill set.
+- **The skill set is configuration too.** At v0.7.1 exactly one skill
+  (`api-recon`) is seeded visible, to two agent roles; the other eleven ship
+  invisible until an operator enables them per agent, and `mcps:`-gated servers
+  surface only after their skill is invoked. A run can differ in methodology
+  without any code change: record the effective per-agent skill visibility and
+  the `skills/` commit in `metadata.yaml`.
+- Results depend heavily on the chosen model chain and prompts as well.
 
 **What it is not:** a target verifier, a ground-truth oracle, or a static
 analyzer. ARTEX reports what its agents observed; whether a goal was actually
@@ -379,3 +535,47 @@ solved is the target's call.
 12. Capture toggle and browser-proxy injection —
     [`server/manager.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/manager.go)
     (`TrafficEnabled`, `SetTrafficEnabled`, `syncBrowserMCPProxy`)
+13. Shipped skill tree (12 skills at v0.7.1) —
+    <https://github.com/BaaRai/ARTEX/tree/v0.7.1/skills>
+14. Skill loading, visibility and MCP gating —
+    [`server/assembly.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/assembly.go),
+    [`db/config.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/config.go)
+    (`AgentSkillNames`, `SetAgentSkillVisibility`),
+    [`server/pathconfine.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/pathconfine.go)
+    (`loadSkillsConfined`),
+    [`db/db.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/db.go)
+    (`builtinSkillVisibility`, `seedBuiltinSkillVisibility`)
+15. Progressive disclosure and skill index —
+    [`agent/deferred.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/deferred.go)
+    (`SkillIndexBlock`, `skillIndexMax`, `seedUnlockFromHistory`)
+16. Skill authoring, round-trip check and API —
+    [`server/server_mgmt.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/server_mgmt.go)
+    (`fsCreateSkill`, `fsUpdateSkillMeta`, `fsUploadSkill`, `fsMissingSkills`),
+    [`server/platform_tools.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/platform_tools.go)
+17. Shipped-skill parse test —
+    [`server/shipped_skills_test.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/shipped_skills_test.go)
+18. Agent assembly — `agents`/`agent_prompts`/`agent_prompt_vars`/`tools` tables
+    and the `role` constraint —
+    [`db/schema.sql`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/schema.sql),
+    prompt defaults and storage —
+    [`agent/promptcatalog.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/promptcatalog.go),
+    [`agent/prompt.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/prompt.go)
+    (`renderSystem`, per-agent var structs),
+    [`server/assembly.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/assembly.go)
+    (`seedPrompts`, `wireTools`), prompt seeding at boot —
+    [`server/server.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/server.go),
+    tool defaults and `ToolResolve` —
+    [`agent/toolcatalog.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/toolcatalog.go),
+    chat base tools —
+    [`agent/chat.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/chat.go) (`chatBaseTools`),
+    guard mode —
+    [`guard/guard.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/guard/guard.go)
+    (`NewTargetOnly`)
+19. Built-in agent seed and the two agent-creating migrations —
+    [`db/db.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/db.go)
+    (`builtinAgents`, `seedBuiltins`),
+    [`server/finding_retests.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/finding_retests.go)
+    (`seedFindingRetester`, `FindingRetestAgentKey`),
+    [`server/orchestration.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/orchestration.go)
+    (`seedReporterAgent`, `reporter_agent_seed_v1`),
+    [`server/server.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/server.go) (boot calls)
