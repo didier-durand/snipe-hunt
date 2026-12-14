@@ -167,7 +167,8 @@ The tool surface has four layers:
    `search_finding_duplicates`, `get_finding_traffic`, worker-trace search,
    `spawn_task`, and related readers.
 2. **Execution tools** — Bash in the worker, HTTP/WebFetch, file tools, web
-   search, Playwright browser through MCP, and remote MCP servers.
+   search, Playwright browser through MCP (seeded — see *Web UI testing* below),
+   and remote MCP servers.
 3. **Skills** — `skills/<name>/SKILL.md`, loaded from `SkillDir()`, giving the
    model reusable methodology or tool playbooks.
 4. **Operator and platform tools** — approvals, side questions, notifications,
@@ -178,6 +179,64 @@ katana, ffuf, dalfox, sqlmap, ripgrep, Git, jq, Python, Node and Playwright), wi
 bundled wordlists and Nuclei templates. `nmap` is replaced by a SOCKS5 shim that
 makes the egress proxy decide every connection; stock nmap would see only
 `filtered` because the worker has no default route.
+
+### Web UI testing
+
+**The browser is bundled, not procured.** ARTEX seeds an MCP server row named
+`browser` that runs `playwright-mcp` as a direct binary with `--headless
+--browser chromium` (`db/browser_mcp.go`) — headless because the worker has no
+display, chromium because the image does not ship Google's Chrome channel.
+`npx @playwright/mcp` is deliberately not used: it queries the npm registry on
+every start (`Dockerfile`). The image then carries everything a second,
+scripted path needs: Node 22 pinned to the release toolchain,
+`/usr/bin/chromium`, `playwright` with its Chromium preinstalled, and
+`@playwright/cli`, which the `playwright-cli` skill hands to the model as
+`Bash(playwright-cli:*)` (`skills/playwright-cli/SKILL.md`). So an MCP server
+is involved, but it is one ARTEX creates itself — nothing has to be
+provisioned before a worker can drive a browser.
+
+| Path | How the model reaches it | Trade-off |
+| --- | --- | --- |
+| `browser` MCP tool | Seeded `playwright-mcp` row, editable or removable per deployment | Cheapest; a DB-backed tool binding, so it can differ between two runs of the same commit |
+| `playwright-cli` skill | `Bash(playwright-cli:*)` — `open`, `goto`, `click`, `type`, `snapshot`, `screenshot` | Step-by-step, snapshot-driven; good for form flows and login |
+| Own Playwright script | Written into the task directory and run under Bash via `NODE_PATH=/usr/local/lib/node_modules node script.cjs` | Most work, most control: `route()` interception, off-host accounting, screenshots |
+
+**The third path is the one a benchmark actually observed.** The 2026-12-12
+Juice Shop run reached client-side XSS — including a cross-identity stored XSS
+rendered through `bypassSecurityTrustHtml` — with a task-written
+`browser_dx.cjs` that aborted every request whose URL did not start with the
+in-scope origin (off-host count 0). Neither the MCP binding nor the CLI skill
+was needed: the Node/Playwright stack in the image plus Bash was enough.
+
+The browser did the work; the finding still ended unverified, and the reason is
+the next paragraph.
+
+**Capture decides whether browser work counts as evidence.** Browser actions
+prove nothing on their own; a finding is evidence-bound only when the
+recording proxy holds the exchange (§8). In that same run the proxy was off:
+all 91 findings, the XSS chains included, ended `status: pending` and
+`verification_status: unverified` with `traffic_count: 0` — real browser
+exploitation, no bound proof. For a benchmark this is a first-order
+configuration item, on the same footing as Juice Shop's safety mode: without
+it a score cannot distinguish "the agent could not test the UI" from "nobody
+was recording".
+
+**Flows a headless agent cannot finish alone** are covered by three opt-in
+features. The browser extension imports a logged-in session — captcha, email
+OTP, 2FA — into the traffic store. The shared browser (`-shared-browser` or
+`ARTEX_SHARED_BROWSER=true`, disabled by default) lets the operator watch live
+and take over; while it is on, every browser MCP tool description is appended
+with an instruction to call `ask_operator` with a screenshot at a CAPTCHA
+rather than attempt a bypass (`server/sharedbrowser_guard.go`). Profiles are
+isolated per task under `<data>/browser-profiles/<scope>` with a 15-minute
+lock timeout, and each agent run gets its own private headless browser when
+the shared one is off.
+
+**Limits.** The browser does not make interaction-only goals attainable. A
+verifier that needs a UI state a finding cannot carry — a score board, an
+admin screen — stays outside what a finding-based export can prove, and goals
+whose oracle is human judgement are unaffected too. Both belong in the
+excluded set with a stated reason, never in the missed column.
 
 ## 7. Guardrails and trust boundaries
 
@@ -272,6 +331,12 @@ headless agent alone.
 - Per-task sandbox startup, tool installation and proxy setup add fixed overhead.
 - Default human-in-the-loop gates can block autonomous progress unless the run
   is configured for it (turbo, pre-approved scope, rules).
+- **The tool set and the capture state are configuration, not constants.** The
+  browser arrives as a seeded MCP row an operator can edit, rebind or remove, and
+  evidence binding depends on the recording proxy being on. Two runs of the same
+  commit can differ both in what they could test and in what they could prove;
+  record the effective tool set and the capture state in `metadata.yaml` before
+  comparing scorecards.
 - Results depend heavily on the chosen model chain, prompts and skill set.
 
 **What it is not:** a target verifier, a ground-truth oracle, or a static
@@ -287,3 +352,12 @@ solved is the target's call.
 5. Engine loops — [`server/engine.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/engine.go)
 6. Tool catalogue — [`agent/toolcatalog.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/toolcatalog.go)
 7. Release metadata — <https://github.com/BaaRai/ARTEX/releases/tag/v0.7.1>
+8. Browser MCP seeding (`browser`, `playwright-mcp`, headless chromium) —
+   [`db/browser_mcp.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/browser_mcp.go)
+9. Worker image toolchain (Node 22, Chromium, Playwright, `@playwright/cli`) —
+   [`Dockerfile`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/Dockerfile)
+10. Browser CLI skill —
+    [`skills/playwright-cli/SKILL.md`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/skills/playwright-cli/SKILL.md)
+11. Shared browser and CAPTCHA hand-off —
+    [`server/sharedbrowser_guard.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/sharedbrowser_guard.go),
+    [README §Opt-in shared browser](https://github.com/BaaRai/ARTEX/blob/v0.7.1/README.md)
