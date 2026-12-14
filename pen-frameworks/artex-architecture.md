@@ -126,6 +126,50 @@ skill/MCP block), which is how the
 platform assistant ends up with no `Skill` meta-tool and no MCP execution tools.
 `docs/ARCHITECTURE.md` lists five roles and omits both chat agents.
 
+### Foundations: the Norma harness
+
+**ARTEX does not write its own agent loop, and it does not wrap an external
+harness (Pi, OpenCode, Claude Code) as a subprocess.** It links **Norma**, a Go
+"agent harness SDK" published by the same author org, as a library.
+
+| | |
+| --- | --- |
+| Dependency | `github.com/Autumn-27/norma v0.4.11` (`go.mod`) |
+| Upstream | [`Autumn-27/Norma`](https://github.com/Autumn-27/Norma) — public, Apache-2.0, created 2026-07-20 |
+| Integration | Go module import; no `vendor/` tree and no harness subprocess (`exec.Command` appears zero times under `agent/`) |
+| Consequence | loop shape, tool scheduling, compaction, hooks and permission semantics arrive as a version bump, not as readable ARTEX code |
+
+**The boundary.** Norma supplies the generic harness; ARTEX supplies the domain
+and the platform around it.
+
+| Norma (imported) | ARTEX (written here) |
+| --- | --- |
+| `agentcore` — stateful `Session`, streaming `Query` loop | goals / planner / worker / retester orchestration (`server/engine.go`, `agent/*.go`) |
+| `llm` — Anthropic and OpenAI wire formats | LLM pool, profile chains, failover, raw wire capture (`llmpool/`, `llmrec/`) |
+| `tool` — `CoreTool`, fail-closed build, schema validation, the default file/shell set, deferred `SearchExtraTools` / `ExecuteExtraTool` | graph, finding, asset, orchestration and platform tools (`agent/tools*.go`, `server/platform_tools.go`) |
+| `harness` — loop, parallel read-only scheduling, terminal reasons | per-task engine, budgets, deadline and wrap-up policy |
+| `hook` — `PreToolUse`, `PostToolUse` and six more | `intercept` guard wiring, `steer_work` delivery, approval hooks (`guard/`, `intercept/`) |
+| `permission` — allow / deny / ask pipeline | target gate, argv-prefix rules, decision audit |
+| `compaction`, `transcript` | session topology, the Sessions UI, LLM records |
+| `skill` — `SKILL.md` loader plus the `Skill` tool | per-agent skill visibility, directory-name binding, upload and edit API (§6) |
+| `mcp` — stdio client, `mcp__server__tool` naming | skill-gated MCP unlocking, server registry and health |
+
+**Not used:** Norma's `coordinator`, `subagent`, `plan` and `memory` packages.
+ARTEX built its own planner/worker orchestration and graph instead of Norma's
+coordinator mode, and keeps prompts and evidence in PostgreSQL rather than in a
+memory directory.
+
+**One false positive to avoid:** the `opencode` references in the tree are about
+the LLM endpoint *opencode zen* requiring an `x-opencode-session` header
+(`agent/provider.go`, `agent/goals.go`) — provider compatibility, not a harness
+dependency.
+
+**Why it matters for a benchmark:** harness-level behaviour — loop shape,
+compaction, tool-scheduling parallelism, fail-closed permission — is inherited
+rather than written here. An ARTEX-versus-other-engine comparison therefore
+measures the orchestration and domain layer, not the agent loop, and the Norma
+version belongs in `metadata.yaml` beside the ARTEX commit.
+
 ### How an agent is assembled
 
 **Nothing about an agent is one hard-coded "role".** An agent is a database row
@@ -291,8 +335,9 @@ by default. Completion is therefore evidence-gated at the goal level, not just
 
 ## 6. Tool and execution plane
 
-ARTEX builds its agents on **Norma**, a Go agent SDK (`github.com/Autumn-27/norma`).
-The tool surface has four layers:
+ARTEX builds its agents on **Norma**, a Go agent SDK (`github.com/Autumn-27/norma`)
+— the split between the two is in §4 *Foundations*. The tool surface has four
+layers:
 
 1. **Graph and report tools** — `add_intent`, `add_hint`, `prove_goal`,
    `graph_overview`, `node_detail`, `record_fact`, `record_intelligence`,
@@ -720,3 +765,8 @@ solved is the target's call.
     [`web/src/app`](https://github.com/BaaRai/ARTEX/tree/v0.7.1/web/src/app),
     API client
     [`web/src/lib/api.ts`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/web/src/lib/api.ts)
+22. Harness dependency and its boundary —
+    [`go.mod`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/go.mod) (`norma v0.4.11`),
+    [Norma](https://github.com/Autumn-27/Norma) (public, Apache-2.0, harness SDK),
+    import sites [`agent/provider.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/provider.go),
+    [`agent/goals.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/goals.go)
