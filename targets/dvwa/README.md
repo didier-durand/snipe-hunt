@@ -11,8 +11,8 @@ graded by *security level* instead of a scoreboard.
 | **Owner** | Community project in `digininja/DVWA` — **not an OWASP project**, despite the frequent assumption |
 | **Licence** | GPL-3.0 (`COPYING.txt`) |
 | **Code** | <https://github.com/digininja/DVWA> |
-| **Pinned version** | release **2.5** (2025-01-29), commit [`5c41a21`](https://github.com/digininja/DVWA/tree/5c41a21) (2026-12-11) |
-| **Container** | `compose.yml` in the release; image `ghcr.io/digininja/dvwa:latest`, rebuilt on every `master` commit — **pin the digest** for a reproducible run |
+| **Pinned version** | release **2.5**, tag commit [`a96943d`](https://github.com/digininja/DVWA/tree/a96943d) (2025-01-29) |
+| **Container** | `compose.yml` in the release; image `ghcr.io/digininja/dvwa:latest` is rebuilt on every `master` commit, so it is **not** release 2.5 — if you run the image, pin its **digest** and record it |
 | **Goals** | **20 modules × 4 levels = 80 level-goals** — full catalogue in [`CHALLENGES.md`](CHALLENGES.md) |
 
 ## Why it is a good benchmark target
@@ -29,23 +29,27 @@ graded by *security level* instead of a scoreboard.
 - **No verifier.** DVWA has no solved flags, so every goal needs an explicit
   external oracle. That is more work for the harness, and harder to game.
 
-## Upstream health (snapshot 2026-12-13)
+## Upstream health (snapshot 2026-12-14)
 
 | Signal | Value |
 |---|---|
-| Stars / forks | 14 164 / 5 313 |
-| Open issues | 3 |
+| Stars / forks | 14 172 / 5 314 |
+| Open issues+PRs | 3 |
 | Commits in the last 90 days | 18 |
-| Last commit | 2026-12-11, two days before the snapshot |
-| Last release | 2.5 on 2025-01-29 — 683 days before the snapshot |
+| Last commit | 2026-12-11, three days before the snapshot |
+| Last release | 2.5 on 2025-01-29 — 684 days before the snapshot |
 | Contributors | 70 |
 | Image | `ghcr.io/digininja/dvwa`, rebuilt on every `master` commit |
 
-No tagged release in 22 months while the tree keeps moving, so **the release tag is
-not a reproducibility anchor here — the image digest is**. This is also why the
-`docker pull`-friendly `vulnerables/web-dvwa` image (10.5 M pulls, last pushed in 2018)
-is a trap: it is not this application, it predates the security-level rework and several
-modules, and tutorials that use it describe a different target.
+No tagged release in nearly two years while the tree keeps moving, so **the release tag
+is not a reproducibility anchor here — the image digest is**, and the two do not agree:
+an image built from today's `master` is not release 2.5. Pick one and record it.
+
+The widely used `vulnerables/web-dvwa` image (10.55 M pulls, last pushed 2018-10-12) is
+the **v1.9 line**: same four security levels, `impossible` included, but ten modules
+instead of twenty, a decade-old PHP stack, and no fixes since. It is not a different
+application — which is exactly why it is a trap: tutorials that use it describe a
+different target and a different module catalogue.
 
 Measurements are a 2026-12-13 snapshot and will rot; refresh with
 [`../../docs/snapshot_health.py`](../../docs/snapshot_health.py) and record the values

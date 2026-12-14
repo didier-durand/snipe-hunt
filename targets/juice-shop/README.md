@@ -25,15 +25,15 @@ snipe-hunt benchmarks.
 - **118 graded goals.** Difficulty stars give a ready-made weighting; categories give
   per-area breakdowns.
 
-## Upstream health (snapshot 2026-12-13)
+## Upstream health (snapshot 2026-12-14)
 
 | Signal | Value |
 |---|---|
-| Stars / forks | 14 748 / 21 384 |
-| Open issues | 14 |
-| Commits in the last 90 days | 473 — mostly dependency automation, not feature work |
-| Last commit | 2026-12-08, five days before the snapshot |
-| Last release | v20.5.0 on 2026-11-28, fifteen days before the snapshot |
+| Stars / forks | 14 758 / 21 395 |
+| Open issues+PRs | 14 |
+| Commits in the last 90 days | 468 — none from bots; 371 by one maintainer |
+| Last commit | 2026-12-08, six days before the snapshot |
+| Last release | v20.5.0 on 2026-11-28, sixteen days before the snapshot |
 | Contributors | 150 |
 | Image | `bkimminich/juice-shop`, 88.5 M pulls |
 

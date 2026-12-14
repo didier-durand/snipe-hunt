@@ -43,8 +43,8 @@ scope:
     - 5 interaction-only
 commands: []                          # exact command(s) used; no harness ships yet
 upstream:                             # optional; only when the run cites upstream health
-  health_snapshot: 2026-12-13         # date measured, not the run date
-  commits_90d: 473
+  health_snapshot: "2026-12-13"       # date measured, not the run date (quoted: YAML would parse it as a date)
+  commits_90d: 468
   last_release: v20.5.0 (2026-11-28)
   open_issues: 14
 sanitization:
