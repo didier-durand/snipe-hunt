@@ -226,6 +226,62 @@ correction that the worker's `PreToolUse` hook drains before its next tool call.
 Stop causes are attached with `context.WithCancelCause`, so the activity log
 records who stopped what.
 
+### How agents coordinate
+
+**There is no agent-to-agent message bus, and no shared context window.** Each
+agent is its own SDK session; what passes between them is *state*, written to the
+graph and read back by whoever is woken to look. Every other channel below is a
+shortcut around that loop.
+
+| Channel | Direction | Carrier |
+| --- | --- | --- |
+| **Graph writes** | any → any | `goal` / `intent` / `fact` / `finding` / `hint` / `activity` nodes and their edges |
+| **Wakes** | writer → reader's loop | debounced graph-change notify, 600 s heartbeat, immediate finding notify, claim sweep |
+| **Task brief** | planner → worker | `TaskBrief` snapshot injected into the worker prompt |
+| **Intent evidence** | planner → worker | evidence IDs carried on the intent node, paged by `get_intent_context` |
+| **Steering** | main agent / planner → running worker | per-intent `steerBox`, drained at the worker's `PreToolUse` |
+| **Hints** | human or main agent → planner | `add_hint` node plus a planner trigger with origin `human` |
+| **Task spawning** | orchestration agent ↔ new task | `spawn_task` (description, goal, `llm_profile_id`, `seed_first_intent`) |
+| **Event triggers** | platform event → chat agent | `agent_triggers`: `on_finding`, `on_goal_met`, `on_tool_call`, `on_task_create`, `interval_sec` |
+| **Peer reads** | agent → another agent's transcript | `list_worker_traces`, `get_worker_trace`, `search_all_worker_traces`, `get_worker_output` |
+| **Human channels** | operator ↔ agent | main-agent chat, `ask_operator`, side questions, `intercept` approvals |
+
+**A graph write is the statement.** Workers record facts, findings and assets; the
+planner observes them on its next round. Nothing is addressed — no recipients, no
+acknowledgements, no delivery failure — and the same rows serve as the audit trail
+and as the benchmark artifact. A finding additionally wakes the planner on the
+spot with "which intent, which finding" rather than waiting out the debounce.
+
+**Workers are briefed, not messaged.** `TaskBrief` (`agent/task_brief.go`) injects
+active goals, open *and running* intents with their worker holders, mutation
+leases, open hypotheses, capabilities held and required, and the last five facts
+and findings — specifically so a worker does not spend turns reading peer traces
+to find out what is happening. An intent's attached evidence is rendered into the
+prompt and paged by `get_intent_context`, so the planner hands work over by
+reference rather than by prose.
+
+**`steer_work` is the only true mid-run message.** It queues per intent in
+`server/engine.go` and the worker drains it before its next tool call, so a
+running workflow is redirected without interruption; `kill_work` ends the
+direction instead. Everything else in the table is asynchronous.
+
+**Cross-task work is spawning, not calling.** `spawn_task` creates a new task with
+its own graph, LLM profile and optional `seed_first_intent=true`; results return
+through the query tools (`list_tasks`, `get_task_graph`, `get_task_node_detail`,
+`list_task_findings`, task traces), never through a reply. That is how `auto`
+dispatches, and how `reporter` reads the finding that triggered it.
+
+**Two coordination mechanisms are not speech at all.** Mutation leases
+(`StatefulTargetGuard`) admit one mutating worker per host at a time, and the
+capability ledger (`record_capability` — a fact with subtype `capability` and
+status `held` / `required` / `closed`) is a shared inventory of access, "an actor
+can now do X on object Y", so two workers do not re-derive the same credential.
+
+**For a benchmark, coordination is inspectable.** Because it travels as rows, a
+coordination failure shows up as a missing node, a stale brief or an intent nobody
+claimed — not as a lost message. With the graph and the activity log captured, the
+inter-agent story is reconstructable after the run.
+
 ### Task completion
 
 `prove_goal` marks a goal met; the last met goal completes the task. The
@@ -571,7 +627,14 @@ solved is the target's call.
     guard mode —
     [`guard/guard.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/guard/guard.go)
     (`NewTargetOnly`)
-19. Built-in agent seed and the two agent-creating migrations —
+19. Coordination channels — task brief [`agent/task_brief.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/task_brief.go),
+    intent evidence [`agent/intent_context.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/intent_context.go),
+    capability ledger [`agent/capability.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/capability.go),
+    peer traces [`agent/tools.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/tools.go),
+    steer box and wakes [`server/engine.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/engine.go),
+    spawning and triggers [`server/orchestration.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/orchestration.go),
+    `agent_triggers` columns [`db/schema.sql`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/schema.sql)
+20. Built-in agent seed and the two agent-creating migrations —
     [`db/db.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/db.go)
     (`builtinAgents`, `seedBuiltins`),
     [`server/finding_retests.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/finding_retests.go)
