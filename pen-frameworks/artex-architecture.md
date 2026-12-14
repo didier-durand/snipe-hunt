@@ -167,7 +167,8 @@ The tool surface has four layers:
    `search_finding_duplicates`, `get_finding_traffic`, worker-trace search,
    `spawn_task`, and related readers.
 2. **Execution tools** — Bash in the worker, HTTP/WebFetch, file tools, web
-   search, Playwright browser through MCP, and remote MCP servers.
+   search, Playwright browser through MCP (seeded — see *Web UI testing* below),
+   and remote MCP servers.
 3. **Skills** — `skills/<name>/SKILL.md`, loaded from `SkillDir()`, giving the
    model reusable methodology or tool playbooks.
 4. **Operator and platform tools** — approvals, side questions, notifications,
@@ -178,6 +179,76 @@ katana, ffuf, dalfox, sqlmap, ripgrep, Git, jq, Python, Node and Playwright), wi
 bundled wordlists and Nuclei templates. `nmap` is replaced by a SOCKS5 shim that
 makes the egress proxy decide every connection; stock nmap would see only
 `filtered` because the worker has no default route.
+
+### Web UI testing
+
+**The browser stack is bundled, and the MCP row is seeded but disabled.**
+ARTEX ships the stack and creates the MCP row itself: `db/db.go` seeds an
+`mcp_servers` row named `browser` running `playwright-mcp` as a direct binary
+with `--headless --browser chromium`, inserted disabled (`enabled = false`)
+through a conflict-guarded insert so operator edits survive restarts
+(`db/browser_mcp.go` holds the constants). Turning it on is a toggle, not a
+provisioning step — and until it is on there is no `browser` MCP tool, though
+the `playwright-cli` skill and the own-script path below do not depend on it.
+Two choices there are deliberate: `npx @playwright/mcp` is avoided because it
+asks the npm registry on every start even when the package is installed
+globally; and the browser flag selects Chromium because Playwright MCP
+otherwise defaults to the "chrome" channel (Google Chrome), which the image
+does not have.
+
+The image carries the rest: Node 22.23.4 pinned to the release toolchain,
+`@playwright/mcp` and `@playwright/cli` installed globally, `playwright` with
+its Chromium preinstalled, and
+`PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright`, reachable by the agent
+executor through `/root`'s `0711` mode. `@playwright/mcp` and
+`@playwright/cli` bundle their own `playwright-core`, which expects a
+different Chromium build, so that second build is installed as well.
+`/usr/bin/chromium` exists only on `arm64`, where it is apt-installed for
+bbot's `gowitness` module — it is not what Playwright uses, and it is absent
+from the default `amd64` image.
+
+| Path | How the model reaches it | Trade-off |
+| --- | --- | --- |
+| `browser` MCP tool | Seeded row, `enabled = false` until an operator turns it on | Cheapest; a DB-backed binding, so its presence differs between two runs of the same commit |
+| `playwright-cli` skill | `Bash(playwright-cli:*)`, plus `Bash(npx:*)` and `Bash(npm:*)` | Step-by-step, snapshot-driven; good for form flows and login |
+| Own Playwright script | Written into the task directory, run under Bash with the image's Node and Playwright | Most work, most control: `route()` interception and off-host accounting live in the script |
+
+**Capture is what turns browser work into evidence, and it is off by
+default.** The recording proxy is not a passive listener: with capture on,
+`server/manager.go` injects the recording proxy address and its CA into the
+browser MCP (`syncBrowserMCPProxy`, called from `SetTrafficEnabled` and again
+at startup so a restart keeps Playwright routed); with capture off it strips
+that proxy and CA, and `TrafficEnabled` is documented as "when off, no
+proxy/traffic tools/prompt are injected into agents (nothing is recorded)".
+The distinction is between recording and egress: `ProxyAddr` still hands over
+a configured global egress proxy when capture is off, without the CA (real
+target certificates), so the browser can leave the network while nothing is
+captured. A browser exploit executed with capture off therefore cannot be
+bound to traffic at all, however real it was: there is no exchange to cite,
+and without a bound exchange a finding cannot reach `verified` (§8). For a
+benchmark that makes capture a configuration item on the same footing as Juice
+Shop's safety mode, and one that belongs in `metadata.yaml` — otherwise a
+score cannot distinguish "the agent could not test the UI" from "nobody was
+recording".
+
+**Flows a private headless browser cannot finish alone** are covered by two
+opt-in features. The browser extension captures an authenticated session's
+traffic once an operator has logged in (captcha, email OTP, 2FA). The shared
+browser (`-shared-browser` or `ARTEX_SHARED_BROWSER=true`) gives the operator
+a live view and take-over; while it is on, every browser MCP tool description
+is extended with an instruction to call `ask_operator` with a screenshot at a
+CAPTCHA or 2FA prompt instead of attempting a bypass
+(`server/sharedbrowser_guard.go`), and the operator hold is bounded by
+`-shared-browser-lock-timeout` (default `15m`). With the shared browser off —
+the default — each agent run launches its own private headless browser,
+profiles isolated per task or chat session under
+`<data>/browser-profiles/<scope>`.
+
+**Limits.** The browser does not make interaction-only goals attainable. A
+verifier that needs a UI state a finding cannot carry — a score board, an
+admin screen — stays outside what a finding-based export can prove, and goals
+whose oracle is human judgement are unaffected too. Both belong in the
+excluded set with a stated reason, never in the missed column.
 
 ## 7. Guardrails and trust boundaries
 
@@ -272,6 +343,13 @@ headless agent alone.
 - Per-task sandbox startup, tool installation and proxy setup add fixed overhead.
 - Default human-in-the-loop gates can block autonomous progress unless the run
   is configured for it (turbo, pre-approved scope, rules).
+- **The tool set and the capture state are configuration, not constants.** The
+  browser arrives as a seeded MCP row that is disabled by default and that an operator
+  can edit or remove, and evidence binding depends on the capture toggle, which also
+  decides whether the browser is routed through the recording proxy. Two runs of the
+  same commit can differ both in what they could test and in what they could prove;
+  record the effective tool set and the capture state in `metadata.yaml` before
+  comparing scorecards.
 - Results depend heavily on the chosen model chain, prompts and skill set.
 
 **What it is not:** a target verifier, a ground-truth oracle, or a static
@@ -287,3 +365,17 @@ solved is the target's call.
 5. Engine loops — [`server/engine.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/engine.go)
 6. Tool catalogue — [`agent/toolcatalog.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/agent/toolcatalog.go)
 7. Release metadata — <https://github.com/BaaRai/ARTEX/releases/tag/v0.7.1>
+8. Browser MCP seeding (row created disabled, `playwright-mcp`, headless chromium) —
+   [`db/db.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/db.go) and
+   [`db/browser_mcp.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/db/browser_mcp.go)
+9. Worker image toolchain (Node 22, Playwright Chromium in
+   `PLAYWRIGHT_BROWSERS_PATH`, `@playwright/mcp`, `@playwright/cli`) —
+   [`Dockerfile`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/Dockerfile)
+10. Browser CLI skill —
+    [`skills/playwright-cli/SKILL.md`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/skills/playwright-cli/SKILL.md)
+11. Shared browser and CAPTCHA hand-off —
+    [`server/sharedbrowser_guard.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/sharedbrowser_guard.go),
+    [README §Opt-in shared browser](https://github.com/BaaRai/ARTEX/blob/v0.7.1/README.md)
+12. Capture toggle and browser-proxy injection —
+    [`server/manager.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/manager.go)
+    (`TrafficEnabled`, `SetTrafficEnabled`, `syncBrowserMCPProxy`)

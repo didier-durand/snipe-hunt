@@ -37,7 +37,7 @@ implementation is unrelated.
 | **Concurrent work** | N worker loops per task (3 by default) | Multiple child agents running asynchronously |
 | **Container isolation** | Per-task worker, non-root, read-only rootfs, dropped capabilities | Per-scan Docker sandbox; commands never execute on the host |
 | **HTTP interception with a proxy** | Recording MITM proxy with generated CA on `:8788` | Caido sidecar in the sandbox, with proxy tools and replay |
-| **Browser-based testing** | Private headless browser per run; optional shared browser and capture extension | `agent-browser`/Chromium driven through the shell, with session isolation guidance |
+| **Browser-based testing** | Seeded-but-disabled Playwright MCP tool (`browser`), plus a `playwright-cli` skill and scripted Playwright under Bash; private headless browser per run, optional shared browser and session-capture extension | `agent-browser`/Chromium driven through the shell — no dedicated browser tool — with per-agent session isolation |
 | **Structured findings** | Severity, class, confidence, status, proof level, asset references, evidence, report | Per-finding Markdown with severity, description, impact, PoC, evidence and remediation |
 | **Coverage tracking** | Asset coverage ledger and coverage graph; in-scope assets marked tested/untested | `coverage.json` with agent-reported and machine-observed entries, outcomes and gaps |
 | **Skill/playbook injection** | `skills/<name>/SKILL.md`, loaded per role | Markdown skills loaded per agent, up to five, grouped by category |
