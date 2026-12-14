@@ -182,18 +182,19 @@ makes the egress proxy decide every connection; stock nmap would see only
 
 ### Web UI testing
 
-**The browser is bundled and seeded, but not enabled.** ARTEX ships the stack
-and creates the MCP row itself: `db/db.go` seeds an `mcp_servers` row named
-`browser` running `playwright-mcp` as a direct binary with
-`--headless --browser chromium`, inserted disabled (`enabled = false`) through
-a conflict-guarded insert so operator edits survive restarts (`db/browser_mcp.go`
-holds the constants). Turning it on is a toggle, not a provisioning step — and
-until it is on there is no `browser` MCP tool, though the `playwright-cli` skill
-and the own-script path below do not depend on it. Two choices there are
-deliberate: `npx @playwright/mcp` is avoided because it asks the npm registry
-on every start even when the package is installed globally; and the browser
-flag selects Chromium because Playwright MCP otherwise defaults to the "chrome"
-channel (Google Chrome), which the image does not have.
+**The browser stack is bundled, and the MCP row is seeded but disabled.**
+ARTEX ships the stack and creates the MCP row itself: `db/db.go` seeds an
+`mcp_servers` row named `browser` running `playwright-mcp` as a direct binary
+with `--headless --browser chromium`, inserted disabled (`enabled = false`)
+through a conflict-guarded insert so operator edits survive restarts
+(`db/browser_mcp.go` holds the constants). Turning it on is a toggle, not a
+provisioning step — and until it is on there is no `browser` MCP tool, though
+the `playwright-cli` skill and the own-script path below do not depend on it.
+Two choices there are deliberate: `npx @playwright/mcp` is avoided because it
+asks the npm registry on every start even when the package is installed
+globally; and the browser flag selects Chromium because Playwright MCP
+otherwise defaults to the "chrome" channel (Google Chrome), which the image
+does not have.
 
 The image carries the rest: Node 22.23.4 pinned to the release toolchain,
 `@playwright/mcp` and `@playwright/cli` installed globally, `playwright` with
