@@ -9,8 +9,9 @@ adopt. Snapshot below: **2026-12-14**. Re-measure before citing the numbers —
 ## How a candidate is chosen
 
 Four criteria, in a deliberate order — but **not a lexicographic sort**, which is the
-mistake the first version of this document made. The first two are gates; the second
-two only order what has already passed them.
+mistake the first version of this document made. The first two are gates; the last two
+order what has passed them, and health can also veto when abandonment makes ownership
+impossible.
 
 | # | Criterion | Role |
 |---|---|---|
@@ -31,12 +32,10 @@ cannot be reset cannot be compared across runs, which is the only thing a benchm
 does.
 
 **Ordering** among admissible candidates is by unique capability gained per unit of
-integration cost. Criterion 4 orders the close calls and can also veto on its own: the
-two roles are distinct, and "orders, and may veto" is not "only orders". That is why
-crAPI — the largest capability gap in this list — does not rank second: no oracle, ten
-services, tags that do not pin uniformly, and an AI dependency the harness must gate.
-Capability is not free, and a target that costs a week to stand up buys less than three
-that cost an afternoon.
+integration cost. That is why crAPI — the largest capability gap in this list — does not
+rank second: no oracle, ten services, tags that do not pin uniformly, and an AI
+dependency the harness must gate. Capability is not free, and a target that costs a week
+to stand up buys less than three that cost an afternoon.
 
 **Health orders the close calls and vetoes only when ill health implies ownership we
 cannot carry.** The thresholds used here, applied to last commit and last merged work:
