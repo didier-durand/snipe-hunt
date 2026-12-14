@@ -38,7 +38,7 @@ snipe-hunt benchmarks.
 | Image | `bkimminich/juice-shop`, 88.5 M pulls |
 
 Roughly monthly releases: the pinned version ages within weeks, which is why the goal
-map is versioned per release rather than per target. The numbers above are a 2026-12-13
+map is versioned per release rather than per target. The numbers above are a 2026-12-14
 measurement and are expected to rot — re-measure with
 [`../../docs/snapshot_health.py`](../../docs/snapshot_health.py) before quoting them,
 and record the current values under `upstream` in `metadata.yaml` (see

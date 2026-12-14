@@ -31,10 +31,12 @@ cannot be reset cannot be compared across runs, which is the only thing a benchm
 does.
 
 **Ordering** among admissible candidates is by unique capability gained per unit of
-integration cost. That is why crAPI — the largest capability gap in this list — does
-not rank second: no oracle, ten services, tags that do not pin uniformly, and an AI
-dependency the harness must gate. Capability is not free, and a target that costs a
-week to stand up buys less than three that cost an afternoon.
+integration cost. Criterion 4 orders the close calls and can also veto on its own: the
+two roles are distinct, and "orders, and may veto" is not "only orders". That is why
+crAPI — the largest capability gap in this list — does not rank second: no oracle, ten
+services, tags that do not pin uniformly, and an AI dependency the harness must gate.
+Capability is not free, and a target that costs a week to stand up buys less than three
+that cost an afternoon.
 
 **Health orders the close calls and vetoes only when ill health implies ownership we
 cannot carry.** The thresholds used here, applied to last commit and last merged work:
@@ -100,7 +102,9 @@ The first two rows are the adopted baselines; everything below them is a candida
   uniformly published — `crapi-identity` has `1.1.6`, `crapi-web` has only `1.1.6-rc8`.
   Record per-image digests in `metadata.yaml`; one number is a lie here.
 - **The chatbot is an AI gate.** `crapi-chatbot` takes `CHATBOT_LLM_PROVIDER`
-  (default `openai`), `CHATBOT_LLM_MODEL`, `CHATBOT_OPENAI_API_KEY` and Azure variants;
+  (default `openai`), `CHATBOT_LLM_MODEL`, `CHATBOT_OPENAI_API_KEY` and Azure variants —
+  names as they stand on `develop` (2026-12-14); the v1.1.6 compose uses `DEFAULT_MODEL`
+  and `CHATBOT_OPENAI_API_KEY` instead, so read the file at the tag being pinned;
   the workshop challenges that route through it are unattainable without a provider.
   That is the same exclusion as Juice Shop's four AI/LLM goals and must be recorded as
   a denominator reduction, not as a framework failure.
@@ -108,16 +112,19 @@ The first two rows are the adopted baselines; everything below them is a candida
 ## Reading the numbers
 
 - **Release age misleads in both directions.** BenchmarkJava has not tagged a release
-  since 2016 and commits daily: pin the **commit**, not a tag. DVWA's 2.5 release is
+  since 2016 and still took 73 commits in the 90-day window: pin the **commit**, not a
+  tag. DVWA's 2.5 release is
   684 days old while its tree still moves and its image is rebuilt per commit.
 - **Stars measure learner popularity, not fitness.** DVWA (14 k) and DVGA (1.7 k)
   out-star Benchmark (852), yet Benchmark is the only candidate carrying labelled
   false positives, and it is the suite the App Defense Alliance's CASA tier-2 guidance
   asks tools to be run against.
-- **A high commit count is not automation.** Measured over the same 90-day window,
-  Juice Shop's 468 commits contain **zero** bot commits (371 by one maintainer),
-  WrongSecrets' 500 are 24 % bots, WebGoat's 80 are 28 %. The column says how fast a
-  project moves, not how much of it moves itself.
+- **A high commit count is not automation.** Measured over the same 90-day window and
+  counting by author login (`*[bot]`, `dependabot`, `renovate`), Juice Shop's 468 commits
+  contain **zero** bot commits (371 by one maintainer), WrongSecrets' 500 are 24 % bots
+  and WebGoat's 80 are 28 %. `actions-user` is counted as human, which is the difference
+  between these figures and a naive count that reaches ~25 % and ~29 %. The column says
+  how fast a project moves, not how much of it moves itself.
 - **Image provenance is a reproducibility field.** `vulnerables/web-dvwa` has 10.55 M
   pulls and was last pushed on **2018-10-12**; it is the DVWA **v1.9 line** — tag `1.9`
   from 2017 — so it has the same four security levels, `impossible` included, but ten
@@ -134,9 +141,10 @@ The first two rows are the adopted baselines; everything below them is a candida
 
 **Adopt now, in this order:** Benchmark (Java) → WebGoat → crAPI.
 
-Benchmark first because criterion 1 dominates and it is the only candidate that
-measures precision as well as recall; its lack of a container and its 2016 tag are
-pinning problems, not oracle problems, and commit pinning satisfies the gate. WebGoat
+Benchmark first because it is the only candidate that measures precision as well as
+recall, and precision is the gap this harness most needs closed; its lack of a container
+and its 2016 tag are pinning problems, not oracle problems, and commit pinning satisfies
+the gate. WebGoat
 second because it is the cheapest admissible adoption: a versioned image, a maintained
 upstream, a partial verifier, and the first out-of-band verification capability in the
 set. crAPI third — and this is a change from the first draft, which ranked it second on
@@ -190,6 +198,12 @@ Re-run it **before publishing a run** and at least quarterly, then update the ta
 above and the `upstream` block in the affected target profiles. The script uses the
 GitHub REST and Docker Hub v2 APIs and needs no dependencies beyond Python 3. Its tests
 are offline fixtures, so they can run in any environment without credentials.
+
+The tests are **not wired to CI**: `python.yml` filters on `tools/**` and `targets/**`, and
+`docs/**` is deliberately outside it so a documentation edit does not trigger the full
+lint/mypy/coverage job. Running `docs/test_snapshot_health.py` is a manual step before
+touching the table. If it needs enforcement, add a separate `docs` job with its own path
+filter rather than widening the existing one.
 
 ## Provenance
 

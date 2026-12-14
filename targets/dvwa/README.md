@@ -51,7 +51,7 @@ instead of twenty, a decade-old PHP stack, and no fixes since. It is not a diffe
 application — which is exactly why it is a trap: tutorials that use it describe a
 different target and a different module catalogue.
 
-Measurements are a 2026-12-13 snapshot and will rot; refresh with
+Measurements are a 2026-12-14 snapshot and will rot; refresh with
 [`../../docs/snapshot_health.py`](../../docs/snapshot_health.py) and record the values
 under `upstream` in `metadata.yaml`.
 
