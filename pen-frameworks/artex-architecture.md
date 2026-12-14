@@ -523,15 +523,83 @@ headless agent alone.
 
 - **API:** REST plus server-sent events, roughly 270 routes; JWT auth; a one-time
   setup token protects the first-run claim.
-- **UI:** tasks, live execution/sessions, exploration graph, asset coverage
-  graph, traffic, findings, interception approvals, chat, agents, LLM profiles,
-  logs and settings. The Next.js frontend is embedded in the Go binary.
+- **UI:** an embedded Next.js console — tasks, live execution/sessions,
+  exploration graph, asset coverage graph, traffic, findings, interception
+  approvals, chat, agents, LLM profiles, logs and settings. The pages and the
+  control surfaces they expose are §11.
 - **Deployment:** Docker Compose (panel, PostgreSQL, runner, build-only worker
   and egress images), prebuilt GHCR images, or a local build/run script.
 - **Operations:** task archives, backup/restore, key rotation, self-update with
   checksum, smoke test and rollback after failed boots.
 
-## 11. What this means for a benchmark
+## 11. Operator interaction surfaces
+
+**The UI is a thin client over the same API: every button is a route, and the
+routes are the reference.** Six surfaces reach an agent, and they differ in what
+they are allowed to change.
+
+| Surface | Where | What the operator does | Endpoint |
+| --- | --- | --- | --- |
+| **Chat** | Function → Chat | Talks to a chosen agent (`auto`, `pentest`, a custom agent) with streaming replies, attachments, history, a per-conversation LLM profile and conversation target pins | `POST /api/chat`, `/api/conversations…` |
+| **Task chat** | Task detail → Sessions | Talks to that task's **Main agent**, which turns the message into hints, intents, goal changes or a steer through its own tools | `POST /api/tasks/{id}/chat` |
+| **Control plane** | Task detail | Pauses, resumes or cancels a task; controls or reruns a single intent; messages a running intent (= `steer_work`); extends the deadline; retargets | `POST /api/tasks/{id}/control`, `…/intents/{iid}/control`, `…/intents/{iid}/messages`, `…/extend`, `…/retarget` |
+| **Approvals** | System → Intercept → Approvals | Allows or denies a pending tool call, mints an **always-allow** rule, batch-decides, and reviews history with its `decided_by` source | `GET /api/intercept/pending`, `POST …/{id}/decide`, `…/batch-decide`, `…/{id}/always-allow`, `/history` |
+| **Operator handoff** | The intent's chat | Answers a worker's `ask_operator` question, optionally with a screenshot; takes over and hands back the shared browser | question lands as a user-role turn, the intent pauses, the reply resumes it |
+| **Configuration** | System → Agents / Skills / Tools / MCP / LLM / Notify / Chat bridge | Edits prompt versions and variables, tool bindings, skill/MCP visibility, triggers, LLM profile and wrap-up; uploads skills; sets MCP servers, notification channels and the chat bot | `POST/PATCH /api/agents…`, `/api/skills…`, `/api/tools…`, `/api/mcp…`, `/api/notify…` |
+
+**Chat and task chat are different roles.** The global chat reaches `auto`
+(dispatch through `spawn_task`), `pentest` (solo chain) or a custom agent. Only
+*inside a task* does the operator reach the Main agent — the one agent allowed to
+write hints and intents on the human's behalf — so steering the work is a
+conversation with Main, not a settings change.
+
+**Side questions do not interrupt.** While an agent is replying, `/btw` opens a
+separate session that answers over its own stream
+(`GET /api/side-questions/{requestID}/events`), so the main answer is not derailed;
+the composer also carries a dedicated side-question button and workspace.
+
+**`ask_operator` parks the work.** The question and an optional screenshot land in
+the intent's transcript, the intent **pauses**, and the operator's reply in that
+chat resumes it with the answer as the next input. For an environmental block the
+agent must hand over one copy-pastable command and what to paste back. When the run
+drives the shared browser, the prompt points the operator at Function → Browser to
+take over and hand back.
+
+**Approvals are the real throttle.** Every tool call can be gated; an argv rule
+such as `["git","push"]` covers `git push --force` but not `git -C /repo push`.
+Always-allow derives the rule from the stored request and leaves that request
+pending, so approving once is not the same as widening the gate. Turbo auto-accepts
+with `decided_by: turbo` but does not disable the target gate, deny rules or egress
+policy.
+
+**Control is granular to the intent, not just the task.** A task can be paused,
+resumed or cancelled as a whole, and a single intent can be paused, cancelled,
+rerun or *messaged* — the last is `steer_work` from the other side, delivered to
+the worker's `PreToolUse` hook before its next tool call.
+
+**Configuration is where the roles are made.** The agents page exposes prompt
+versions and their variable catalog, per-agent tool bindings, skill and MCP
+visibility, triggers, the agent-level LLM profile and wrap-up policy (§4); the
+skills page uploads and edits skill trees; tools, MCP, notification and chat-bridge
+pages cover the rest. The chat bridge (bot plus allowed chat and user IDs) can
+carry approvals and commands out of band.
+
+**Inspection is first-class.** Graph, live broadcast feed (kind-filtered to
+`goal`/`intent`/`fact`/`finding`/`hint`/`digest`), per-worker session transcripts,
+coverage graph, captured traffic with replay, findings with lineage and a retest
+dialog that fires the `retester` agent, and the report tab — all reading the same
+rows the agents write.
+
+**What the UI does not expose.** The target gate is off by default and API-only,
+so a UI-only workflow can leave a control unset that decides which destinations a
+run may touch at all.
+
+**Why this matters for a benchmark.** Three human switches — approval policy,
+capture toggle and target gate — change what an agent can do and what it can
+prove, and all three sit outside the agent's reasoning. A scorecard that does not
+record them is comparing two different systems.
+
+## 12. What this means for a benchmark
 
 **Strengths to measure:**
 
@@ -642,3 +710,13 @@ solved is the target's call.
     [`server/orchestration.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/orchestration.go)
     (`seedReporterAgent`, `reporter_agent_seed_v1`),
     [`server/server.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/server.go) (boot calls)
+21. Operator interaction surfaces — route table
+    [`server/server.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/server.go),
+    `ask_operator` pause/reply semantics
+    [`server/ask_operator.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/ask_operator.go),
+    side-question stream
+    [`server/side_questions.go`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/server/side_questions.go),
+    UI pages
+    [`web/src/app`](https://github.com/BaaRai/ARTEX/tree/v0.7.1/web/src/app),
+    API client
+    [`web/src/lib/api.ts`](https://github.com/BaaRai/ARTEX/blob/v0.7.1/web/src/lib/api.ts)
