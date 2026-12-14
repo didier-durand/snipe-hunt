@@ -95,6 +95,10 @@ gates.
   built-in verifier (the harness supplies the oracle), `impossible` as a negative
   control against false positives.
 
+Candidates not yet adopted — with their oracle fit, integration cost and a dated
+upstream-health snapshot — are tracked in
+[`docs/TARGET-CANDIDATES.md`](docs/TARGET-CANDIDATES.md).
+
 ## Framework notes
 
 Architecture references for the frameworks under test, pinned to the version

@@ -25,6 +25,25 @@ snipe-hunt benchmarks.
 - **118 graded goals.** Difficulty stars give a ready-made weighting; categories give
   per-area breakdowns.
 
+## Upstream health (snapshot 2026-12-14)
+
+| Signal | Value |
+|---|---|
+| Stars / forks | 14 758 / 21 395 |
+| Open issues+PRs | 14 |
+| Commits in the last 90 days | 468 — none from bots; 371 by one maintainer |
+| Last commit | 2026-12-08, six days before the snapshot |
+| Last release | v20.5.0 on 2026-11-28, sixteen days before the snapshot |
+| Contributors | 150 |
+| Image | `bkimminich/juice-shop`, 88.5 M pulls |
+
+Roughly monthly releases: the pinned version ages within weeks, which is why the goal
+map is versioned per release rather than per target. The numbers above are a 2026-12-14
+measurement and are expected to rot — re-measure with
+[`../../docs/snapshot_health.py`](../../docs/snapshot_health.py) before quoting them,
+and record the current values under `upstream` in `metadata.yaml` (see
+[`docs/RESULTS-FORMAT.md`](../../docs/RESULTS-FORMAT.md)).
+
 ## Running it
 
 Run it only in a throwaway lab on an isolated network. The public demo
