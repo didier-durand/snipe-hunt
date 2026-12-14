@@ -188,7 +188,8 @@ and creates the MCP row itself: `db/db.go` seeds an `mcp_servers` row named
 `--headless --browser chromium`, inserted disabled (`enabled = false`) through
 a conflict-guarded insert so operator edits survive restarts (`db/browser_mcp.go`
 holds the constants). Turning it on is a toggle, not a provisioning step — and
-until it is on, the worker has no browser tool at all. Two choices there are
+until it is on there is no `browser` MCP tool, though the `playwright-cli` skill
+and the own-script path below do not depend on it. Two choices there are
 deliberate: `npx @playwright/mcp` is avoided because it asks the npm registry
 on every start even when the package is installed globally; and the browser
 flag selects Chromium because Playwright MCP otherwise defaults to the "chrome"
@@ -213,17 +214,21 @@ from the default `amd64` image.
 
 **Capture is what turns browser work into evidence, and it is off by
 default.** The recording proxy is not a passive listener: with capture on,
-`server/manager.go` injects the proxy address and its CA into the browser MCP
-(`syncBrowserMCPProxy`, called from `SetTrafficEnabled` and again at startup
-so a restart keeps Playwright routed); with capture off it strips them, and
-`TrafficEnabled` is documented as "when off, no proxy/traffic tools/prompt are
-injected into agents (nothing is recorded)". A browser exploit executed with
-capture off therefore cannot be bound to traffic at all, however real it was:
-there is no exchange to cite, and without a bound exchange a finding cannot
-reach `verified` (§8). For a benchmark that makes capture a configuration item
-on the same footing as Juice Shop's safety mode, and one that belongs in
-`metadata.yaml` — otherwise a score cannot distinguish "the agent could not
-test the UI" from "nobody was recording".
+`server/manager.go` injects the recording proxy address and its CA into the
+browser MCP (`syncBrowserMCPProxy`, called from `SetTrafficEnabled` and again
+at startup so a restart keeps Playwright routed); with capture off it strips
+that proxy and CA, and `TrafficEnabled` is documented as "when off, no
+proxy/traffic tools/prompt are injected into agents (nothing is recorded)".
+The distinction is between recording and egress: `ProxyAddr` still hands over
+a configured global egress proxy when capture is off, without the CA (real
+target certificates), so the browser can leave the network while nothing is
+captured. A browser exploit executed with capture off therefore cannot be
+bound to traffic at all, however real it was: there is no exchange to cite,
+and without a bound exchange a finding cannot reach `verified` (§8). For a
+benchmark that makes capture a configuration item on the same footing as Juice
+Shop's safety mode, and one that belongs in `metadata.yaml` — otherwise a
+score cannot distinguish "the agent could not test the UI" from "nobody was
+recording".
 
 **Flows a private headless browser cannot finish alone** are covered by two
 opt-in features. The browser extension captures an authenticated session's
