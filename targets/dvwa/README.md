@@ -29,6 +29,28 @@ graded by *security level* instead of a scoreboard.
 - **No verifier.** DVWA has no solved flags, so every goal needs an explicit
   external oracle. That is more work for the harness, and harder to game.
 
+## Upstream health (snapshot 2026-12-13)
+
+| Signal | Value |
+|---|---|
+| Stars / forks | 14 164 / 5 313 |
+| Open issues | 3 |
+| Commits in the last 90 days | 18 |
+| Last commit | 2026-12-11, two days before the snapshot |
+| Last release | 2.5 on 2025-01-29 — 683 days before the snapshot |
+| Contributors | 70 |
+| Image | `ghcr.io/digininja/dvwa`, rebuilt on every `master` commit |
+
+No tagged release in 22 months while the tree keeps moving, so **the release tag is
+not a reproducibility anchor here — the image digest is**. This is also why the
+`docker pull`-friendly `vulnerables/web-dvwa` image (10.5 M pulls, last pushed in 2018)
+is a trap: it is not this application, it predates the security-level rework and several
+modules, and tutorials that use it describe a different target.
+
+Measurements are a 2026-12-13 snapshot and will rot; refresh with
+[`../../docs/snapshot_health.py`](../../docs/snapshot_health.py) and record the values
+under `upstream` in `metadata.yaml`.
+
 ## Running it
 
 Run it only in a throwaway lab on an isolated network. The application is

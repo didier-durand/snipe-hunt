@@ -42,6 +42,11 @@ scope:
     - 5 Web3
     - 5 interaction-only
 commands: []                          # exact command(s) used; no harness ships yet
+upstream:                             # optional; only when the run cites upstream health
+  health_snapshot: 2026-12-13         # date measured, not the run date
+  commits_90d: 473
+  last_release: v20.5.0 (2026-11-28)
+  open_issues: 14
 sanitization:
   secrets_removed: true
   checked_with: <tool or manual review>
@@ -49,6 +54,12 @@ notes: >
   Anything that deviates from the plan: restarts, retries, partial runs,
   network blips, abandoned goals.
 ```
+
+The `upstream` block is optional and records the target's upstream state as measured
+*at the snapshot date*, not at run time. It exists so a later reader can tell a stale
+target from a dead one when a report comments on the project's liveliness. Measure it
+with [`snapshot_health.py`](snapshot_health.py) rather than by hand; the selection
+reasoning behind each target lives in [`TARGET-CANDIDATES.md`](TARGET-CANDIDATES.md).
 
 ## `findings.json`
 
